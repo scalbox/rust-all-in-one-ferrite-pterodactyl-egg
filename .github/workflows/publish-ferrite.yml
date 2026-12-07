@@ -1,0 +1,160 @@
+name: Build and publish the Ferrite image
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "**"
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  EGG_FILENAME: egg-rust-all-in-one-4-0-1-plus-ferrite.json
+  EGG_TEMPLATE: egg-rust-all-in-one-ferrite.template.json
+
+concurrency:
+  group: publish-ferrite-image
+  queue: max
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.created
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Prepare the Pterodactyl egg
+        id: prepare
+        shell: bash
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:debian13"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            image="ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA"
+          fi
+          printf 'image=%s\n' "$image" >> "$GITHUB_OUTPUT"
+
+          python3 - "$image" <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          from urllib.parse import quote
+
+          source = Path(os.environ['EGG_TEMPLATE'])
+          filename = os.environ['EGG_FILENAME']
+          output = Path('dist') / filename
+          egg = json.loads(source.read_text(encoding='utf-8-sig'))
+          repository = os.environ['GITHUB_REPOSITORY']
+          server = os.environ['GITHUB_SERVER_URL'].rstrip('/')
+          egg['meta']['update_url'] = f'{server}/{repository}/releases/latest/download/{quote(filename)}'
+          images = egg['docker_images']
+          local_image = '~rust-all-in-one-ferrite-pterodactyl-egg:debian13'
+          if sum(value == local_image for value in images.values()) != 1:
+              raise SystemExit('Expected exactly one local Ferrite image in the original egg.')
+
+          egg['docker_images'] = {
+              ('Ferrite - Debian 13 GHCR' if value == local_image else name):
+              (sys.argv[1] if value == local_image else value)
+              for name, value in images.items()
+          }
+          output.parent.mkdir(exist_ok=True)
+          serialized = json.dumps(egg, ensure_ascii=False, indent=4)
+          serialized = serialized.replace(
+              '"default_value": "https://pterodactyl.io"',
+              r'"default_value": "https:\/\/pterodactyl.io"',
+          )
+          output.write_text(serialized + '\n', encoding='utf-8')
+          PY
+
+      - name: Build the Linux x86-64 image
+        env:
+          IMAGE: ${{ steps.prepare.outputs.image }}
+          DOCKER_BUILDKIT: '1'
+        run: |
+          docker build --pull --platform linux/amd64 \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --tag "$IMAGE" --file Dockerfile .
+
+      - name: Check the container runtime
+        env:
+          IMAGE: ${{ steps.prepare.outputs.image }}
+        run: |
+          docker run --rm --entrypoint /bin/bash "$IMAGE" -euc '
+            . /etc/os-release
+            test "$VERSION_ID" = 13
+            test "$(id -un)" = container
+            dotnet --list-runtimes | grep -q "^Microsoft.NETCore.App 11\."
+            node --check /usr/local/bin/ferrite-console.js
+            node -e "require(\"ws\")"
+            for command in curl wget htop unzip screen ncdu tar sha256sum; do
+              command -v "$command" >/dev/null
+            done
+          '
+
+      - name: Push to GitHub Container Registry
+        env:
+          IMAGE: ${{ steps.prepare.outputs.image }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            stable_image="ghcr.io/${GITHUB_REPOSITORY,,}:debian13"
+            docker tag "$IMAGE" "$stable_image"
+            docker push "$stable_image"
+          fi
+
+      - name: Upload the egg with the GHCR image
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: rust-all-in-one-ferrite-pterodactyl-egg
+          path: dist/${{ env.EGG_FILENAME }}
+          if-no-files-found: error
+
+      - name: Publish the tagged egg to GitHub Releases
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          asset="dist/$EGG_FILENAME"
+          release_status="$RUNNER_TEMP/ferrite-release.json"
+
+          if gh release view --repo "$GITHUB_REPOSITORY" --json assets,isDraft -- "$GITHUB_REF_NAME" > "$release_status"; then
+            if jq -e --arg filename "$EGG_FILENAME" 'any(.assets[]; .name == $filename)' "$release_status" > /dev/null; then
+              previous_asset="$RUNNER_TEMP/previous-ferrite-egg"
+              gh release download --repo "$GITHUB_REPOSITORY" --pattern "$EGG_FILENAME" --dir "$previous_asset" -- "$GITHUB_REF_NAME"
+              if ! cmp -s "$asset" "$previous_asset/$EGG_FILENAME"; then
+                echo "::error::This release already has a different egg. Publish a new tag for the changed egg."
+                exit 1
+              fi
+            else
+              gh release upload --repo "$GITHUB_REPOSITORY" -- "$GITHUB_REF_NAME" "$asset"
+            fi
+
+            if jq -e '.isDraft' "$release_status" > /dev/null; then
+              gh release edit --repo "$GITHUB_REPOSITORY" --draft=false -- "$GITHUB_REF_NAME"
+            fi
+          else
+            gh release create --verify-tag \
+              --title "$GITHUB_REF_NAME" --notes-from-tag -- "$GITHUB_REF_NAME" "$asset"
+          fi
+
+      - name: Show the image reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ steps.prepare.outputs.image }}
+        run: |
+          printf '## Rust Ferrite image\n\n`%s`\n\n' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          printf 'The generated egg is available under the `rust-all-in-one-ferrite-pterodactyl-egg` artifact. For nodes without registry credentials, set the container package visibility to Public.\n' >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            gh release view --repo "$GITHUB_REPOSITORY" --json url --jq '.url' -- "$GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
+          fi
