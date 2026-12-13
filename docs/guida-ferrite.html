@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Rust Ferrite (new-engine) con Oxide o Carbon su Pterodactyl</title>
+<style>
+  @page {
+    size: A4;
+    margin: 22mm 18mm 20mm 18mm;
+    @top-left { content: "Rust Ferrite con Oxide o Carbon su Pterodactyl"; font: 600 8pt "Segoe UI", Arial, sans-serif; color: #8a8f98; letter-spacing: .04em; text-transform: uppercase; }
+    @top-right { content: "Guida operativa · v1.1"; font: 8pt "Segoe UI", Arial, sans-serif; color: #8a8f98; }
+    @bottom-right { content: counter(page) " / " counter(pages); font: 600 8.5pt "Segoe UI", Arial, sans-serif; color: #5b6170; }
+    @bottom-left { content: "Dicembre 2026"; font: 8pt "Segoe UI", Arial, sans-serif; color: #8a8f98; }
+  }
+  @page cover {
+    margin: 0;
+    @top-left { content: none; } @top-right { content: none; }
+    @bottom-left { content: none; } @bottom-right { content: none; }
+  }
+
+  :root {
+    --ink: #1d2230;
+    --muted: #5b6170;
+    --line: #dfe2e8;
+    --soft: #f4f5f8;
+    --accent: #cd412b;
+    --accent-dark: #9e2f1e;
+    --accent-soft: #fbeeeb;
+    --navy: #1b2333;
+    --ok: #2f7d4f;
+    --ok-soft: #eaf5ee;
+    --warn: #a86a00;
+    --warn-soft: #fdf4e3;
+    --info: #2d5f9a;
+    --info-soft: #ebf2fb;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 9.7pt;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  code, pre { font-family: "Cascadia Mono", Consolas, "Courier New", monospace; }
+  code {
+    font-size: 8.6pt;
+    background: var(--soft);
+    border: 1px solid #e6e8ee;
+    border-radius: 3px;
+    padding: 0 3px;
+    color: #a3301f;
+    white-space: nowrap;
+  }
+  a { color: var(--info); text-decoration: none; }
+  p { margin: 0 0 7pt; }
+  strong { font-weight: 650; }
+
+  /* ---------- Cover ---------- */
+  .cover {
+    page: cover;
+    height: 297mm;
+    width: 210mm;
+    position: relative;
+    background: var(--navy);
+    color: #fff;
+    overflow: hidden;
+    break-after: page;
+  }
+  .cover .band {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 14mm;
+    background: var(--accent);
+  }
+  .cover .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 12mm 12mm;
+  }
+  .cover .content { position: absolute; left: 32mm; right: 24mm; top: 62mm; }
+  .cover .kicker {
+    font-size: 9pt; letter-spacing: .22em; text-transform: uppercase;
+    color: #f2a594; font-weight: 600; margin-bottom: 10mm;
+  }
+  .cover h1 {
+    font-size: 34pt; line-height: 1.1; margin: 0 0 7mm; font-weight: 700; letter-spacing: -.01em;
+  }
+  .cover h1 span { color: #ff8a73; }
+  .cover .subtitle { font-size: 13pt; line-height: 1.45; color: #c9cfdb; max-width: 135mm; }
+  .cover .rule { width: 26mm; height: 3px; background: var(--accent); margin: 12mm 0 10mm; }
+  .cover .chips { display: flex; flex-wrap: wrap; gap: 3mm; max-width: 140mm; }
+  .cover .chip {
+    border: 1px solid rgba(255,255,255,.22); border-radius: 20px;
+    padding: 1.4mm 4mm; font-size: 8.5pt; color: #dfe4ee;
+  }
+  .cover .meta {
+    position: absolute; left: 32mm; right: 24mm; bottom: 26mm;
+    display: flex; justify-content: space-between; font-size: 9pt; color: #9aa3b5;
+    border-top: 1px solid rgba(255,255,255,.14); padding-top: 5mm;
+  }
+  .cover .meta b { color: #fff; font-weight: 600; display: block; font-size: 10pt; }
+
+  /* ---------- TOC ---------- */
+  .toc { break-after: page; }
+  .toc h2 { margin-top: 0; }
+  .toc > ol { list-style: none; padding: 0; margin: 6mm 0 0; counter-reset: toc; }
+  .toc > ol > li {
+    counter-increment: toc;
+    display: flex; align-items: baseline; gap: 4mm;
+    padding: 3.2mm 0; border-bottom: 1px solid var(--line);
+  }
+  .toc > ol > li::before {
+    content: counter(toc, decimal-leading-zero);
+    font-weight: 700; color: var(--accent); font-size: 11pt; min-width: 9mm;
+  }
+  .toc > ol > li a { color: var(--ink); font-weight: 600; font-size: 11pt; }
+  .toc > ol > li span { display: block; color: var(--muted); font-size: 9pt; font-weight: 400; }
+
+  .summary {
+    margin-top: 10mm; background: var(--soft); border-radius: 6px; padding: 5mm 6mm;
+    border-left: 4px solid var(--accent);
+  }
+  .summary h3 { margin: 0 0 2mm; font-size: 10.5pt; color: var(--accent-dark); text-transform: none; letter-spacing: 0; }
+  .summary ol { margin: 0; padding-left: 5mm; }
+  .summary li { margin: 1mm 0; }
+
+  /* ---------- Headings ---------- */
+  section.chapter { break-before: page; }
+  section.chapter.cont { break-before: auto; margin-top: 12mm; padding-top: 8mm; border-top: 1px solid var(--line); }
+  h2, .lead { break-after: avoid; }
+  h2 {
+    font-size: 19pt; line-height: 1.2; margin: 0 0 3mm; color: var(--navy); font-weight: 700;
+    display: flex; align-items: baseline; gap: 4mm;
+  }
+  h2 .num {
+    font-size: 11pt; color: #fff; background: var(--accent); border-radius: 4px;
+    padding: 1mm 2.6mm; font-weight: 700; position: relative; top: -2pt;
+  }
+  .lead {
+    font-size: 11pt; color: #3a4152; margin: 0 0 6mm; padding-bottom: 5mm;
+    border-bottom: 2px solid var(--line);
+  }
+  h3 {
+    font-size: 12pt; margin: 5.5mm 0 2mm; color: var(--navy); font-weight: 700;
+    break-after: avoid;
+  }
+  h3 .step {
+    display: inline-block; min-width: 7mm; color: var(--accent); font-weight: 800;
+  }
+  h4 {
+    font-size: 9pt; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+    margin: 5mm 0 2mm; break-after: avoid;
+  }
+
+  ul, ol { margin: 0 0 7pt; padding-left: 5.5mm; }
+  li { margin: 1.2mm 0; }
+  li::marker { color: var(--accent); font-weight: 700; }
+
+  /* ---------- Callouts ---------- */
+  .callout {
+    border-radius: 6px; padding: 3.5mm 4.5mm 3mm 13mm; margin: 4mm 0 5mm;
+    position: relative; break-inside: avoid; font-size: 9.5pt;
+  }
+  .callout::before {
+    position: absolute; left: 4mm; top: 3.2mm; width: 6mm; height: 6mm; border-radius: 50%;
+    color: #fff; font-weight: 800; font-size: 9pt; line-height: 6mm; text-align: center;
+  }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  .callout .title { font-weight: 700; display: block; margin-bottom: 1mm; }
+  .callout.warn { background: var(--warn-soft); border: 1px solid #f1dcb2; }
+  .callout.warn::before { content: "!"; background: var(--warn); }
+  .callout.warn .title { color: var(--warn); }
+  .callout.danger { background: var(--accent-soft); border: 1px solid #f2cbc3; }
+  .callout.danger::before { content: "×"; background: var(--accent); font-size: 11pt; }
+  .callout.danger .title { color: var(--accent-dark); }
+  .callout.info { background: var(--info-soft); border: 1px solid #cddcf0; }
+  .callout.info::before { content: "i"; background: var(--info); font-family: Georgia, serif; font-style: italic; }
+  .callout.info .title { color: var(--info); }
+  .callout.ok { background: var(--ok-soft); border: 1px solid #cbe6d4; }
+  .callout.ok::before { content: "✓"; background: var(--ok); }
+  .callout.ok .title { color: var(--ok); }
+
+  /* ---------- Code ---------- */
+  pre {
+    background: #1b2333; color: #e6e9f0; border-radius: 6px;
+    padding: 4mm 5mm; font-size: 8.8pt; line-height: 1.5; margin: 3mm 0 5mm;
+    break-inside: avoid; position: relative; overflow: hidden;
+  }
+  pre .file {
+    display: block; font-family: "Segoe UI", Arial, sans-serif; font-size: 7.5pt;
+    letter-spacing: .08em; text-transform: uppercase; color: #8d97ab; margin-bottom: 2mm;
+  }
+  pre .k { color: #ff9d87; } pre .s { color: #a9dc9b; } pre .c { color: #7f8aa0; }
+
+  /* ---------- Tables ---------- */
+  table {
+    width: 100%; border-collapse: collapse; margin: 3mm 0 6mm; font-size: 8.8pt;
+    break-inside: auto;
+  }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th {
+    background: var(--navy); color: #fff; text-align: left; font-weight: 600;
+    padding: 2.2mm 3mm; font-size: 8.3pt; letter-spacing: .02em;
+  }
+  th:first-child { border-top-left-radius: 5px; }
+  th:last-child { border-top-right-radius: 5px; }
+  td { padding: 2.2mm 3mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #fafbfc; }
+  td:first-child { font-weight: 600; }
+  td code { white-space: normal; }
+  .tag {
+    display: inline-block; font-size: 7.3pt; font-weight: 700; letter-spacing: .05em;
+    text-transform: uppercase; border-radius: 3px; padding: .3mm 1.6mm; vertical-align: middle;
+  }
+  .tag.must { background: var(--accent); color: #fff; }
+  .tag.keep { background: #e4e7ee; color: #4a5163; }
+  .tag.adv { background: var(--info-soft); color: var(--info); }
+
+  /* ---------- Flow diagram ---------- */
+  .flow {
+    display: flex; gap: 2.5mm; margin: 4mm 0 5mm; break-inside: avoid;
+  }
+  .flow .box {
+    flex: 1; background: var(--soft); border: 1px solid var(--line); border-radius: 6px;
+    padding: 3mm 3mm 3.2mm; position: relative; font-size: 8.5pt; line-height: 1.4;
+  }
+  .flow .box:not(:last-child)::after {
+    content: "→"; position: absolute; right: -2.6mm; top: 50%; transform: translate(50%,-50%);
+    color: var(--accent); font-weight: 800; font-size: 11pt; background: #fff; line-height: 1;
+    z-index: 2;
+  }
+  .flow .box b { display: block; color: var(--accent); font-size: 7.5pt; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 1mm; }
+  .flow .box strong { display: block; color: var(--navy); font-size: 9pt; margin-bottom: 1mm; }
+  .flow .box.hl { border-color: #f0b5a9; background: var(--accent-soft); }
+
+  /* ---------- Two columns ---------- */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin: 3mm 0 5mm; break-inside: avoid; }
+  .card { border: 1px solid var(--line); border-radius: 6px; padding: 3.5mm 4.5mm; }
+  .card h4 { margin-top: 0; }
+  .card.green { border-top: 3px solid var(--ok); }
+  .card.red { border-top: 3px solid var(--accent); }
+  .card ul { margin-bottom: 0; }
+
+  /* ---------- Checklist ---------- */
+  ul.check { list-style: none; padding-left: 0; }
+  ul.check li { padding-left: 7mm; position: relative; }
+  ul.check li::before {
+    content: ""; position: absolute; left: 0; top: 1.2mm; width: 3.6mm; height: 3.6mm;
+    border: 1.5px solid var(--accent); border-radius: 2px;
+  }
+
+  .steps { counter-reset: s; list-style: none; padding-left: 0; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 9mm; margin: 2.2mm 0; }
+  .steps > li::before {
+    content: counter(s); position: absolute; left: 0; top: .2mm; width: 5.6mm; height: 5.6mm;
+    border-radius: 50%; background: var(--navy); color: #fff; font-size: 8pt; font-weight: 700;
+    text-align: center; line-height: 5.6mm;
+  }
+
+  .sources li { margin: 1.5mm 0; }
+  .sources .url { color: var(--muted); font-size: 8pt; display: block; word-break: break-all; }
+
+  .keep-together { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<div class="cover">
+  <div class="grid"></div>
+  <div class="band"></div>
+  <div class="content">
+    <div class="kicker">Guida operativa · Server Rust</div>
+    <h1>Rust <span>Ferrite</span><br>con Oxide o Carbon su Pterodactyl</h1>
+    <div class="subtitle">Installazione, configurazione, manutenzione e rollback del branch <b>new-engine</b> su un hosting che offre solo l'egg Rust standard, senza egg dedicato.</div>
+    <div class="rule"></div>
+    <div class="chips">
+      <span class="chip">Branch Steam new-engine</span>
+      <span class="chip">Oxide per Ferrite</span>
+      <span class="chip">Carbon per Ferrite</span>
+      <span class="chip">Immagine games:rust</span>
+      <span class="chip">Rollback al classico</span>
+    </div>
+  </div>
+  <div class="meta">
+    <div><b>Versione 1.1</b>Edizione del documento</div>
+    <div><b>13 dicembre 2026</b>Data di riferimento</div>
+    <div><b>Pterodactyl</b>Panel 1.x · Wings Linux x86-64</div>
+  </div>
+</div>
+
+<!-- ================= TOC ================= -->
+<div class="toc">
+  <h2>Indice</h2>
+  <ol>
+    <li><div><a href="#overview">Panoramica</a><span>Cos'è Ferrite, come si avvia sull'immagine games:rust, limiti</span></div></li>
+    <li><div><a href="#startup">Impostazioni Startup di Pterodactyl</a><span>Variabili da cambiare e da lasciare invariate</span></div></li>
+    <li><div><a href="#installation">Installazione</a><span>Backup, branch new-engine, primo avvio, Oxide o Carbon, plugin</span></div></li>
+    <li><div><a href="#maintenance">Uso e manutenzione</a><span>Cosa fare dopo ogni aggiornamento di Ferrite</span></div></li>
+    <li><div><a href="#planb">Piano B</a><span>Copia da un'installazione Ferrite esistente</span></div></li>
+    <li><div><a href="#rollback">Rollback al Rust classico</a><span>Ripristino del backup o cambio di branch</span></div></li>
+    <li><div><a href="#troubleshooting">Risoluzione problemi e fonti</a><span>Sintomi, cause e soluzioni</span></div></li>
+  </ol>
+
+  <div class="summary">
+    <h3>In breve</h3>
+    <ol>
+      <li>Fai un backup completo dal pannello.</li>
+      <li>Imposta <b>Modding Framework = <code>vanilla</code></b>.</li>
+      <li>Nel manifest Steam scrivi <code>"BetaKey" "new-engine"</code> in <code>UserConfig</code>.</li>
+      <li>Avvia: steamcmd scarica Ferrite nella root (circa 8,4 GB).</li>
+      <li>Estrai nella root il pacchetto di <b>Oxide per Ferrite</b> o di <b>Carbon per Ferrite</b>. Con Carbon, lo Startup Command avvia <code>./RustCarbonDedicated</code>.</li>
+      <li>Dopo ogni aggiornamento di Ferrite, con Oxide riestrai lo zip aggiornato. Con Carbon non serve nulla.</li>
+    </ol>
+  </div>
+</div>
+
+<!-- ================= 1. PANORAMICA ================= -->
+<section class="chapter" id="overview">
+  <h2><span class="num">01</span>Panoramica</h2>
+  <p class="lead">Su un hosting che offre solo l'egg Rust standard (<code>ghcr.io/pterodactyl/games:rust</code>) Ferrite funziona con Oxide o Carbon senza cambiare egg: si porta l'installazione Steam sul branch <code>new-engine</code>, si imposta il framework su <code>vanilla</code> e si installa a mano la build per Ferrite di Oxide o di Carbon. Carbon richiede inoltre che lo Startup Command avvii <code>./RustCarbonDedicated</code>.</p>
+
+  <h3>Cos'è Ferrite</h3>
+  <p>Ferrite è il nuovo motore di Rust: non usa Unity e gira su .NET. È pubblicato come branch Steam <code>new-engine</code> dell'app 258550.</p>
+  <p>Nella root il file <code>RustDedicated</code> è un <b>launcher di circa 1 KiB</b>, non il binario del gioco. Sceglie la cartella <code>bin/linux-x64/</code>, la aggiunge a <code>LD_LIBRARY_PATH</code> e avvia <code>bin/linux-x64/RustDedicated</code> con gli stessi parametri ricevuti. Il server vero, con il runtime .NET, sta in <code>bin/linux-x64/</code>. Carbon aggiunge un proprio launcher, <code>RustCarbonDedicated</code>, che avvia lo stesso server con Carbon.</p>
+
+  <h3>Cosa fa l'immagine games:rust a ogni avvio</h3>
+  <div class="flow">
+    <div class="box"><b>Passo 1</b><strong>Root</strong><code>cd /home/container</code></div>
+    <div class="box hl"><b>Passo 2</b><strong>Aggiornamento</strong><code>app_update 258550</code> senza <code>-beta</code>: segue il <code>BetaKey</code> del manifest</div>
+    <div class="box hl"><b>Passo 3</b><strong>Framework</strong><code>oxide</code> / <code>carbon</code> classici scaricati qui; con <code>vanilla</code> niente</div>
+    <div class="box"><b>Passo 4</b><strong>Avvio</strong>lo Startup Command: <code>./RustDedicated</code> o <code>./RustCarbonDedicated</code></div>
+  </div>
+  <p>Il passo 4 fa partire Ferrite senza modifiche. Il passo 2 resta su <code>new-engine</code> grazie al campo <code>BetaKey</code> del manifest Steam. Il passo 3 va disattivato con <code>vanilla</code>, altrimenti la build classica per Unity di Oxide o di Carbon finisce sopra Ferrite.</p>
+
+  <h3>Limiti da conoscere</h3>
+  <div class="callout warn">
+    <span class="title">Dopo ogni aggiornamento: Oxide va reinstallato, Carbon continua a funzionare</span>
+    Ogni aggiornamento di Ferrite sostituisce <code>bin/Assembly-CSharp.dll</code>, quindi Oxide smette di caricarsi finché non riestrai il suo zip aggiornato (capitolo 4). Carbon lascia <code>bin/</code> invariata e prepara da solo i nuovi file di gioco al prossimo avvio. Con entrambi, plugin, configurazioni e dati restano al loro posto.
+  </div>
+  <ul>
+    <li><b>Branch da verificare.</b> Il mantenimento del branch tramite <code>BetaKey</code> è il comportamento noto di steamcmd, ma non è stato provato su questa immagine. Va verificato al primo avvio.</li>
+    <li><b>Immagine diversa.</b> L'immagine games:rust non è quella Debian 13 dell'egg Ferrite. Errori <code>GLIBC_...</code> o di librerie mancanti si risolvono solo con l'hoster.</li>
+    <li><b>Startup Command per Carbon.</b> In Pterodactyl solo un amministratore può cambiare lo Startup Command. Se non puoi cambiarlo, chiedi all'hoster di sostituire <code>./RustDedicated</code> con <code>./RustCarbonDedicated</code>.</li>
+    <li><b>Plugin ed estensioni.</b> Molti plugin ed estensioni scritti per il server classico vanno adattati prima di funzionare su Ferrite.</li>
+  </ul>
+</section>
+
+<!-- ================= 2. STARTUP ================= -->
+<section class="chapter" id="startup">
+  <h2><span class="num">02</span>Impostazioni Startup</h2>
+  <p class="lead"><b>Modding Framework</b> deve restare <code>vanilla</code> finché il server è su Ferrite, sia con Oxide sia con Carbon. Con Oxide non cambia altro; con Carbon lo Startup Command avvia <code>./RustCarbonDedicated</code> invece di <code>./RustDedicated</code>.</p>
+
+  <table>
+    <thead><tr><th style="width:27%">Variabile</th><th style="width:20%">Valore su Ferrite</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>Modding Framework <span class="tag must">Cambia</span></td><td><code>vanilla</code></td><td>Obbligatorio con Oxide e con Carbon. Con <code>oxide</code> o <code>carbon</code>, a ogni avvio l'immagine estrae la build classica per Unity sopra Ferrite.</td></tr>
+      <tr><td>Startup Command <span class="tag must">Carbon</span></td><td>Oxide: invariato<br>Carbon: da cambiare</td><td>Con Carbon sostituisci solo <code>./RustDedicated</code> con <code>./RustCarbonDedicated</code> e lascia il resto. Solo un amministratore può cambiarlo.</td></tr>
+      <tr><td>Additional Arguments</td><td>quelli attuali</td><td>Passati invariati al server Ferrite. I convar <code>+nome valore</code> funzionano; i parametri Unity con un trattino (<code>-nographics</code>, <code>-force-...</code>) possono essere ignorati. Un convar sconosciuto viene segnalato nel log e ignorato.</td></tr>
+      <tr><td>RCON Password</td><td>quella attuale</td><td>Solo lettere, numeri, <code>.</code> <code>_</code> <code>-</code>. Ferrite rifiuta le password deboli e il server non parte. Serve anche alla console del pannello.</td></tr>
+      <tr><td>Save Interval <span class="tag adv">Consigliato</span></td><td>300–600</td><td>Ogni 60 secondi funziona ma pesa inutilmente; l'egg Ferrite usa 600.</td></tr>
+      <tr><td>Level, Custom Map URL</td><td><code>Procedural Map</code>, URL vuoto</td><td>Solo mappe testate su Ferrite. Le mappe RustEdit richiedono l'estensione RustEdit compatibile con Ferrite.</td></tr>
+      <tr><td>World Size, World Seed</td><td>a scelta</td><td>Il passaggio a Ferrite equivale a un wipe della mappa.</td></tr>
+      <tr><td>Server Name, Description, URL, Max Players, Server Image, Server Logo</td><td>invariati</td><td></td></tr>
+      <tr><td>RCON Port, App Port, Query Port</td><td>invariati</td><td>In sola lettura.</td></tr>
+      <tr><td>Docker Image <span class="tag keep">Invariata</span></td><td>invariata</td><td><code>ghcr.io/pterodactyl/games:rust</code></td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout danger">
+    <span class="title">Non rimettere mai Modding Framework = oxide o carbon su Ferrite</span>
+    L'immagine scaricherebbe a ogni avvio la build classica per Unity di Oxide o di Carbon, sopra i file di Ferrite.
+  </div>
+</section>
+
+<!-- ================= 3. INSTALLAZIONE ================= -->
+<section class="chapter" id="installation">
+  <h2><span class="num">03</span>Installazione</h2>
+  <p class="lead">L'installazione si fa una volta sola: backup, <code>BetaKey</code> nel manifest, primo avvio che scarica Ferrite, poi la build per Ferrite di Oxide o di Carbon. Il download è di circa 8,4 GB.</p>
+
+  <h3><span class="step">1</span>Backup</h3>
+  <ol class="steps">
+    <li>Crea un backup completo dalla sezione <b>Backups</b> del pannello. È il rollback più rapido: riporta anche i file di gioco classici senza riscaricarli.</li>
+    <li>Scarica anche in locale le cartelle del tuo framework, <code>server/rust/cfg/</code> e <code>HarmonyMods/</code>. Con Oxide: <code>oxide/plugins</code>, <code>oxide/config</code>, <code>oxide/data</code>, <code>oxide/lang</code>, <code>oxide/extensions</code>. Con Carbon: <code>carbon/plugins</code>, <code>carbon/configs</code>, <code>carbon/data</code>, <code>carbon/lang</code>, <code>carbon/extensions</code>.</li>
+  </ol>
+
+  <h3><span class="step">2</span>Preparazione</h3>
+  <ol class="steps">
+    <li>Ferma il server.</li>
+    <li>Startup → <b>Modding Framework = <code>vanilla</code></b>.</li>
+    <li>Sposta le <code>.dll</code> di <code>HarmonyMods/</code> in una nuova cartella <code>HarmonyMods_classic/</code>. Le mod Harmony per Unity non funzionano su Ferrite e possono bloccare l'avvio.</li>
+    <li>Sposta <code>server/rust/*.sav*</code> e <code>server/rust/*.map</code> in <code>server/rust/classic_saves/</code>. Le mappe salvate dal motore classico probabilmente non sono compatibili.</li>
+  </ol>
+
+  <h3><span class="step">3</span>Branch new-engine nel manifest Steam</h3>
+  <p>Apri <code>steamapps/appmanifest_258550.acf</code> nella root e scrivi il branch nel blocco <code>UserConfig</code>:</p>
+<pre><span class="file">steamapps/appmanifest_258550.acf</span><span class="s">"UserConfig"</span>
+{
+    <span class="k">"BetaKey"</span>        <span class="s">"new-engine"</span>
+}</pre>
+  <div class="cols">
+    <div class="card green">
+      <h4>UserConfig · lo scrivi tu</h4>
+      <p style="margin:0">È il branch <b>voluto</b>. steamcmd lo legge a ogni <code>app_update</code> senza <code>-beta</code>: aggiornamenti e verifiche dei file seguono <code>new-engine</code>.</p>
+    </div>
+    <div class="card red">
+      <h4>MountedConfig · non toccarlo</h4>
+      <p style="margin:0">È il branch <b>installato</b> su disco. Lo aggiorna steamcmd a fine download: scriverlo a mano dichiarerebbe un'installazione che non c'è.</p>
+    </div>
+  </div>
+  <p>Se il blocco <code>UserConfig</code> non esiste, aggiungilo prima di <code>MountedConfig</code> (o prima dell'ultima <code>}</code>).</p>
+
+  <div class="keep-together">
+  <h3><span class="step">4</span>Primo avvio e verifica</h3>
+  <ol class="steps">
+    <li>Avvia il server. In console steamcmd scarica Ferrite, poi il server parte come Ferrite vanilla.</li>
+    <li>Quando compare <code>Server startup complete</code>, ferma il server.</li>
+    <li>Controlla nella root:</li>
+  </ol>
+  <ul class="check">
+    <li><code>RustDedicated</code> pesa circa <b>1 KiB</b> (se pesa decine di MB è ancora il binario classico);</li>
+    <li>esiste <code>bin/linux-x64/</code>;</li>
+    <li>nel manifest <code>MountedConfig</code> contiene <code>"BetaKey" "new-engine"</code>;</li>
+    <li><code>RustDedicated_Data/</code> è sparita o quasi vuota; quello che resta si può cancellare.</li>
+  </ul>
+  </div>
+  <div class="callout warn">
+    <span class="title">Se RustDedicated è ancora il binario classico</span>
+    steamcmd non ha seguito il <code>BetaKey</code>: passa al <a href="#planb">Piano B</a> (capitolo 5).
+  </div>
+
+  <div class="cols">
+    <div class="card green">
+      <h4>Resta nella root</h4>
+      <ul>
+        <li><code>oxide/</code> o <code>carbon/</code>, <code>server/</code>, <code>cfg/</code></li>
+        <li><code>HarmonyMods/</code>, <code>logs/</code></li>
+        <li><code>steamcmd/</code>, <code>steamapps/</code></li>
+        <li>ogni file creato da te</li>
+      </ul>
+    </div>
+    <div class="card red">
+      <h4>Sostituito o rimosso da Steam</h4>
+      <ul>
+        <li><code>RustDedicated</code> → launcher di Ferrite</li>
+        <li><code>runds.sh</code> → versione Ferrite</li>
+        <li><code>RustDedicated_Data/</code> → rimossa</li>
+        <li><code>bin/</code> → aggiunta</li>
+      </ul>
+    </div>
+  </div>
+  <p>Non compare nessuna cartella <code>ferrite-server</code>: Ferrite si installa direttamente nella root.</p>
+
+  <h3><span class="step">5</span>Oxide o Carbon per Ferrite</h3>
+  <div class="cols">
+    <div class="card green">
+      <h4>Oxide</h4>
+      <ol class="steps">
+        <li>Scarica <a href="https://downloads.oxidemod.com/artifacts/Oxide.Rust/ferrite/Oxide.Rust-linux.zip">Oxide.Rust-linux.zip (build Ferrite)</a>.</li>
+        <li>Caricalo nella root, estrailo lì sovrascrivendo, poi cancella lo zip.</li>
+        <li>Verifica che esista <code>bin/Oxide.Rust.Bootstrap.dll</code>.</li>
+        <li>Lo Startup Command resta com'è.</li>
+      </ol>
+    </div>
+    <div class="card green">
+      <h4>Carbon</h4>
+      <ol class="steps">
+        <li>Scarica <a href="https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_engine_build/Carbon.Linux.Debug.Ferrite.tar.gz">Carbon.Linux.Debug.Ferrite.tar.gz</a>.</li>
+        <li>Caricalo nella root, estrailo lì sovrascrivendo, poi cancella l'archivio.</li>
+        <li>Verifica che esistano <code>RustCarbonDedicated</code> e <code>carbon/managed/Carbon.Ferrite.dll</code>.</li>
+        <li>Nello Startup Command sostituisci <code>./RustDedicated</code> con <code>./RustCarbonDedicated</code> (amministratore).</li>
+      </ol>
+    </div>
+  </div>
+<pre style="white-space:pre-wrap;word-break:break-all"><span class="file">URL di download</span>Oxide:  https://downloads.oxidemod.com/artifacts/Oxide.Rust/ferrite/Oxide.Rust-linux.zip
+Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_engine_build/Carbon.Linux.Debug.Ferrite.tar.gz</pre>
+
+  <h3><span class="step">6</span>Plugin ed estensioni</h3>
+  <ul>
+    <li>I plugin <code>.cs</code> restano in <code>oxide/plugins</code> o <code>carbon/plugins</code>, con config e data nelle loro cartelle. I plugin scritti per Oxide funzionano anche su Carbon.</li>
+    <li>Le estensioni vanno in <code>oxide/extensions</code> o <code>carbon/extensions</code>, in versioni compatibili con Ferrite.</li>
+    <li>Rimuovi i plugin downloader (ChaosExtensionDownloader, ChaosNPCDownloader, CarbonAliasesDownloader): su Ferrite mettono le DLL in <code>oxide/.oxide</code> con Oxide o in <code>carbon/extensions</code> con Carbon, e possono riscaricarle a ogni avvio. Cancella anche le DLL che hanno lasciato lì.</li>
+  </ul>
+
+  <div class="keep-together">
+  <h3><span class="step">7</span>Avvio finale</h3>
+  <ol class="steps">
+    <li>Avvia il server.</li>
+    <li>In console controlla il framework: con Oxide, <code>oxide.version</code> risponde con la versione Oxide per Ferrite e <code>oxide.plugins</code> elenca i plugin caricati; con Carbon usa <code>c.version</code> e <code>c.plugins</code>.</li>
+    <li>Nel log, i plugin che non compilano su Ferrite mostrano l'errore: vanno aggiornati dall'autore.</li>
+  </ol>
+  <div class="callout ok">
+    <span class="title">Installazione completata</span>
+    Il server gira su Ferrite con Oxide o Carbon, e Pterodactyl lo segna come avviato a <code>Server startup complete</code>.
+  </div>
+  </div>
+</section>
+
+<!-- ================= 4. MANUTENZIONE ================= -->
+<section class="chapter cont" id="maintenance">
+  <h2><span class="num">04</span>Uso e manutenzione</h2>
+  <p class="lead">Dopo ogni aggiornamento di Ferrite, con Oxide va riestratto lo zip aggiornato per Ferrite, mentre Carbon continua a funzionare da solo. Con entrambi, plugin, configurazioni e dati restano su disco.</p>
+
+  <h3>Cosa succede a ogni avvio</h3>
+  <p>L'immagine aggiorna Ferrite con steamcmd. Se è uscita una nuova build, Steam sostituisce i file di gioco, tra cui <code>bin/Assembly-CSharp.dll</code>. Con Oxide, Oxide non si carica più e il server parte vanilla. Con Carbon i file in <code>bin/</code> non sono mai stati modificati: Carbon prepara le sue copie dei nuovi file di gioco in <code>carbon/ferrite/patched</code> e parte come sempre.</p>
+
+  <div class="cols">
+    <div class="card green">
+      <h4>Steam non tocca mai</h4>
+      <ul>
+        <li><code>oxide/</code> o <code>carbon/</code>: plugin, config, data, lang, logs, estensioni</li>
+        <li><code>RustCarbonDedicated</code> e <code>carbon/managed</code></li>
+        <li><code>server/rust/</code>: mappa, salvataggi, <code>cfg/</code></li>
+        <li>ogni file creato da te</li>
+      </ul>
+    </div>
+    <div class="card red">
+      <h4>Steam sovrascrive</h4>
+      <ul>
+        <li>i file del depot di gioco</li>
+        <li><code>bin/Assembly-CSharp.dll</code> modificata da Oxide</li>
+        <li>gli altri file di gioco che Oxide aveva modificato</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Come accorgersi di un aggiornamento</h3>
+  <ul>
+    <li>All'avvio la console mostra steamcmd che scarica.</li>
+    <li>Con Oxide, <code>oxide.version</code> non risponde e i comandi dei plugin non funzionano.</li>
+  </ul>
+
+  <h3>Dopo un aggiornamento, con Oxide</h3>
+  <ol class="steps">
+    <li>Ferma il server.</li>
+    <li>Riscarica <a href="https://downloads.oxidemod.com/artifacts/Oxide.Rust/ferrite/Oxide.Rust-linux.zip">Oxide.Rust-linux.zip (build Ferrite)</a>. Non riusare uno zip vecchio: ogni build di Ferrite richiede la build di Oxide corrispondente.</li>
+    <li>Caricalo nella root, estrailo sovrascrivendo, cancella lo zip.</li>
+    <li>Avvia e verifica con <code>oxide.version</code> e <code>oxide.plugins</code>.</li>
+  </ol>
+
+  <h3>Aggiornare Carbon</h3>
+  <ol class="steps">
+    <li>Ferma il server.</li>
+    <li>Riscarica <a href="https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_engine_build/Carbon.Linux.Debug.Ferrite.tar.gz">Carbon.Linux.Debug.Ferrite.tar.gz</a> quando Carbon pubblica una nuova build per Ferrite.</li>
+    <li>Caricalo nella root, estrailo sovrascrivendo, cancella l'archivio.</li>
+    <li>Avvia e verifica con <code>c.version</code> e <code>c.plugins</code>.</li>
+  </ol>
+  <div class="callout info">
+    <span class="title">Build del framework non ancora disponibile?</span>
+    Aspetta qualche ora e riprova. Un plugin rotto dalle modifiche del gioco mostra un errore di compilazione nel log: serve l'aggiornamento dall'autore, ma la sua configurazione e i suoi dati restano.
+  </div>
+
+  <h3>Da evitare</h3>
+  <table>
+    <thead><tr><th style="width:30%">Azione</th><th>Perché</th></tr></thead>
+    <tbody>
+      <tr><td>Reinstall Server</td><td>Esegue lo script d'installazione dell'egg dell'hosting, che quasi certamente riporta al Rust classico.</td></tr>
+      <tr><td>Rust Wiper o altri strumenti dell'hosting</td><td>Prima di usarli verifica che non reinstallino il gioco o non ripuliscano <code>steamapps</code>; dopo l'uso ricontrolla il <code>BetaKey</code>.</td></tr>
+      <tr><td>Modding Framework = <code>oxide</code> o <code>carbon</code></td><td>Estrae a ogni avvio la build classica per Unity di Oxide o di Carbon sopra Ferrite.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= 5. PIANO B ================= -->
+<section class="chapter cont" id="planb">
+  <h2><span class="num">05</span>Piano B: copia da un'installazione esistente</h2>
+  <p class="lead">Se steamcmd non segue il <code>BetaKey</code>, si copiano nella root i file di un server Ferrite già funzionante, per esempio la cartella <code>ferrite-server/</code> di un server con l'egg Ferrite.</p>
+
+  <div class="cols">
+    <div class="card green">
+      <h4>Da copiare</h4>
+      <ul>
+        <li><code>RustDedicated</code>, <code>runds.sh</code></li>
+        <li><code>bin/</code>, <code>steamapps/</code></li>
+        <li><code>oxide/</code>, oppure <code>carbon/</code> e <code>RustCarbonDedicated</code></li>
+        <li><code>HarmonyMods/</code> se servono</li>
+      </ul>
+    </div>
+    <div class="card red">
+      <h4>Non serve</h4>
+      <ul>
+        <li><code>.aio-ferrite/</code>, <code>control.sh</code></li>
+        <li><code>steamcmd/</code>, <code>logs/</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <ol class="steps">
+    <li>Sul server sorgente crea un archivio del <b>contenuto</b> di <code>ferrite-server/</code>.</li>
+    <li>Sul server di destinazione, dopo il backup e con il server fermo, cancella <code>RustDedicated</code>, <code>runds.sh</code> e <code>RustDedicated_Data/</code>.</li>
+    <li>Carica l'archivio nella root ed estrailo lì: il contenuto, non la cartella <code>ferrite-server</code>.</li>
+    <li>Controlla che <code>steamapps/appmanifest_258550.acf</code> abbia <code>"BetaKey" "new-engine"</code> sia in <code>UserConfig</code> sia in <code>MountedConfig</code>. Qui <code>MountedConfig</code> deve dire <code>new-engine</code>, perché i file copiati sono davvero Ferrite.</li>
+    <li>Modding Framework = <code>vanilla</code>; con Carbon, lo Startup Command avvia <code>./RustCarbonDedicated</code>. Poi avvia e verifica come al passo 4 dell'installazione.</li>
+  </ol>
+  <div class="callout warn">
+    <span class="title">Se dopo il primo aggiornamento torna il binario classico</span>
+    steamcmd su questa immagine non mantiene il branch. Serve l'hoster: <code>AUTO_UPDATE=0</code> oppure l'egg Ferrite.
+  </div>
+</section>
+
+<!-- ================= 6. ROLLBACK ================= -->
+<section class="chapter cont" id="rollback">
+  <h2><span class="num">06</span>Rollback al Rust classico</h2>
+  <p class="lead">Il rollback più rapido è ripristinare il backup del pannello fatto prima del passaggio. In alternativa si rimette il branch <code>public</code> e steamcmd riscarica il Rust classico.</p>
+
+  <div class="callout info">
+    <span class="title">Sul disco non ci sono due installazioni</span>
+    Il cambio di branch ha sostituito o rimosso i file di gioco classici. Restano solo i tuoi dati: <code>oxide/</code> o <code>carbon/</code>, <code>server/rust/cfg/</code>, <code>HarmonyMods_classic/</code> e i salvataggi messi da parte.
+  </div>
+
+  <table>
+    <thead><tr><th style="width:24%"></th><th>Opzione A · Ripristino backup</th><th>Opzione B · Cambio di branch</th></tr></thead>
+    <tbody>
+      <tr><td>Tempo</td><td>Pochi minuti</td><td>Download del Rust classico (diversi GB)</td></tr>
+      <tr><td>Risultato</td><td>Server esattamente com'era prima</td><td>Rust classico aggiornato, con i tuoi dati</td></tr>
+      <tr><td>Modifiche fatte su Ferrite</td><td>Perse</td><td>Mantenute</td></tr>
+      <tr><td>Quando usarla</td><td>Problemi subito dopo il passaggio</td><td>Nessun backup, o dati da conservare</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Opzione A · Ripristino del backup</h3>
+  <ol class="steps">
+    <li>Ferma il server.</li>
+    <li>Backups → ripristina il backup fatto al passo 1 dell'installazione.</li>
+    <li>Startup → Modding Framework = <code>oxide</code> o <code>carbon</code>, come prima del passaggio. Con Carbon, rimetti lo Startup Command su <code>./RustDedicated</code>.</li>
+    <li>Avvia.</li>
+  </ol>
+
+  <h3>Opzione B · Cambio di branch</h3>
+  <ol class="steps">
+    <li>Ferma il server.</li>
+    <li>In <code>steamapps/appmanifest_258550.acf</code>, nel blocco <code>UserConfig</code>, metti <code>"BetaKey" "public"</code> oppure togli la riga. <code>MountedConfig</code> si lascia com'è.</li>
+    <li>Startup → Modding Framework = <code>oxide</code> o <code>carbon</code>. Il pacchetto del framework classico non serve: l'immagine lo scarica ed estrae da sola a ogni avvio. Con Carbon, rimetti lo Startup Command su <code>./RustDedicated</code>.</li>
+    <li>Rimetti le DLL di <code>HarmonyMods_classic/</code> in <code>HarmonyMods/</code>.</li>
+    <li>Rimetti in <code>server/rust/</code> i <code>.sav</code> e <code>.map</code> di <code>classic_saves/</code>, oppure fai un wipe. I salvataggi creati su Ferrite probabilmente non funzionano sul classico.</li>
+    <li>Se hai sostituito dei plugin con versioni solo per Ferrite, rimetti le versioni classiche.</li>
+    <li>Facoltativo: cancella <code>bin/</code>, dove restano i file di Oxide per Ferrite, e con Carbon <code>RustCarbonDedicated</code> e <code>carbon/ferrite/</code>. Sono innocui ma inutili.</li>
+    <li>Avvia. steamcmd riscarica il Rust classico, poi l'immagine installa il framework classico.</li>
+  </ol>
+<pre><span class="file">steamapps/appmanifest_258550.acf · rollback</span><span class="s">"UserConfig"</span>
+{
+    <span class="k">"BetaKey"</span>        <span class="s">"public"</span>
+}</pre>
+
+  <div class="keep-together">
+  <h4>Verifica del rollback</h4>
+  <ul class="check">
+    <li><code>RustDedicated</code> torna a pesare decine di MB;</li>
+    <li>esiste <code>RustDedicated_Data/</code>;</li>
+    <li><code>MountedConfig</code> dice <code>public</code> o non ha <code>BetaKey</code>;</li>
+    <li><code>oxide.version</code> o <code>c.version</code> risponde.</li>
+  </ul>
+  </div>
+  <div class="callout ok">
+    <span class="title">I tuoi dati tornano a funzionare</span>
+    Plugin, config, data e lang di <code>oxide/</code> o <code>carbon/</code> e <code>server/rust/cfg/</code> non sono mai stati toccati da Steam.
+  </div>
+</section>
+
+<!-- ================= 7. PROBLEMI ================= -->
+<section class="chapter cont" id="troubleshooting">
+  <h2><span class="num">07</span>Risoluzione problemi</h2>
+  <p class="lead">La maggior parte dei problemi dipende dal branch Steam, da una build del framework non allineata a Ferrite, dallo Startup Command o da componenti pensati per Unity.</p>
+
+  <table>
+    <thead><tr><th style="width:29%">Sintomo</th><th style="width:31%">Causa probabile</th><th>Soluzione</th></tr></thead>
+    <tbody>
+      <tr><td>Dopo il primo avvio <code>RustDedicated</code> pesa ancora decine di MB</td><td>steamcmd non ha seguito <code>BetaKey</code></td><td>Ricontrolla <code>UserConfig</code> nel manifest; se è corretto, usa il Piano B.</td></tr>
+      <tr><td>Dopo un aggiornamento torna il binario classico</td><td>steamcmd ha ripreso il branch <code>public</code></td><td>Serve l'hoster: <code>AUTO_UPDATE=0</code> o l'egg Ferrite.</td></tr>
+      <tr><td><code>oxide.version</code> non risponde, plugin fermi</td><td>Un aggiornamento di Ferrite ha sostituito <code>bin/Assembly-CSharp.dll</code></td><td>Riestrai lo zip aggiornato di Oxide per Ferrite.</td></tr>
+      <tr><td><code>c.version</code> non risponde, Carbon non si carica</td><td>Lo Startup Command avvia ancora <code>./RustDedicated</code></td><td>Fai impostare a un amministratore <code>./RustCarbonDedicated</code> nello Startup Command.</td></tr>
+      <tr><td><code>Permission denied</code> all'avvio di <code>RustCarbonDedicated</code></td><td>Il file è stato estratto senza il permesso di esecuzione</td><td>Nel file manager del pannello imposta i permessi di <code>RustCarbonDedicated</code> a <code>755</code>.</td></tr>
+      <tr><td>Il server non parte dopo l'estrazione del framework</td><td>Build del framework non allineata alla build di Ferrite</td><td>Riscarica il pacchetto più recente; se non c'è ancora, aspetta qualche ora.</td></tr>
+      <tr><td>Errori <code>GLIBC_...</code> o librerie mancanti</td><td>L'immagine games:rust non è compatibile con questa build di Ferrite</td><td>Serve l'hoster (immagine Ferrite).</td></tr>
+      <tr><td>Il server non parte dopo il cambio della password RCON</td><td>Password RCON debole</td><td>Password lunga con lettere, numeri, <code>.</code> <code>_</code> <code>-</code>.</td></tr>
+      <tr><td>Blocco all'avvio con mod Harmony</td><td>Mod Harmony per Unity in <code>HarmonyMods/</code></td><td>Spostale in <code>HarmonyMods_classic/</code>.</td></tr>
+      <tr><td>Un plugin non compila</td><td>Usa API Unity o classiche non presenti su Ferrite</td><td>Versione del plugin compatibile con Ferrite, dall'autore.</td></tr>
+      <tr><td>Un'estensione non si carica</td><td>Estensione non compatibile con Ferrite</td><td>Il log spiega il motivo; usa una release per Ferrite.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Fonti</h3>
+  <ul class="sources">
+    <li><a href="https://raw.githubusercontent.com/pterodactyl/yolks/master/games/rust/entrypoint.sh">entrypoint.sh dell'immagine games:rust (pterodactyl/yolks)</a><span class="url">raw.githubusercontent.com/pterodactyl/yolks/master/games/rust/entrypoint.sh</span></li>
+    <li><a href="https://github.com/scalbox/rust-all-in-one-ferrite-pterodactyl-egg">Rust All-in-One Pterodactyl Egg 4.2.0 with Ferrite Support</a><span class="url">github.com/scalbox/rust-all-in-one-ferrite-pterodactyl-egg</span></li>
+    <li><a href="https://downloads.oxidemod.com/artifacts/Oxide.Rust/ferrite/Oxide.Rust-linux.zip">Oxide.Rust-linux.zip, build Ferrite</a><span class="url">downloads.oxidemod.com/artifacts/Oxide.Rust/ferrite/Oxide.Rust-linux.zip</span></li>
+    <li><a href="https://github.com/CarbonCommunity/Carbon/releases/tag/ferrite_new_engine_build">Carbon per Ferrite, release ferrite_new_engine_build</a><span class="url">github.com/CarbonCommunity/Carbon/releases/tag/ferrite_new_engine_build</span></li>
+    <li><a href="https://github.com/CarbonCommunity/Carbon/blob/d60e7f394e495948cc7eb091b95bb8701df467c9/docs/FERRITE-LAUNCHER.md">RustCarbonDedicated: avvio dei server Ferrite con Carbon (documentazione di Carbon)</a><span class="url">github.com/CarbonCommunity/Carbon/blob/d60e7f394e495948cc7eb091b95bb8701df467c9/docs/FERRITE-LAUNCHER.md</span></li>
+    <li><code>RustDedicated</code>, <code>runds.sh</code> e <code>steamapps/appmanifest_258550.acf</code> di un'installazione Ferrite (branch <code>new-engine</code>, build 27243089)</li>
+  </ul>
+</section>
+
+</body>
+</html>

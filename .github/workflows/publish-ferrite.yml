@@ -11,7 +11,7 @@ permissions:
   packages: write
 
 env:
-  EGG_FILENAME: egg-rust-all-in-one-4-0-1-plus-ferrite.json
+  EGG_FILENAME: egg-rust-all-in-one-4-2-0-plus-ferrite.json
   EGG_TEMPLATE: egg-rust-all-in-one-ferrite.template.json
 
 concurrency:
