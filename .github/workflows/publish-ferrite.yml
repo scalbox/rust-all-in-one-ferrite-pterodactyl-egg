@@ -144,8 +144,33 @@ jobs:
               gh release edit --repo "$GITHUB_REPOSITORY" --draft=false -- "$GITHUB_REF_NAME"
             fi
           else
+            # The description is composed from the tagged commit: first what is new in this
+            # version, from .github/changelog/<tag>.md, then the text that is the same for every
+            # release, from .github/release-notes.md. The annotated tag has the same two parts.
+            notes_file="$RUNNER_TEMP/release-notes.md"
+            : > "$notes_file"
+            title="$GITHUB_REF_NAME"
+            changelog=".github/changelog/${GITHUB_REF_NAME}.md"
+            if [[ -f "$changelog" ]]; then
+              # Its first line is the subject of the tag message and the title of the release.
+              # The blank lines that follow it are left out of the description.
+              first_line=$(head -n 1 "$changelog" | tr -d '\r')
+              if [[ -n "$first_line" ]]; then
+                title="$first_line"
+              fi
+              tail -n +2 "$changelog" | sed '/./,$!d' >> "$notes_file"
+              printf '\n---\n\n' >> "$notes_file"
+            fi
+            if [[ -f .github/release-notes.md ]]; then
+              cat .github/release-notes.md >> "$notes_file"
+            fi
+
+            notes=(--notes-from-tag)
+            if [[ -s "$notes_file" ]]; then
+              notes=(--notes-file "$notes_file")
+            fi
             gh release create --verify-tag \
-              --title "$GITHUB_REF_NAME" --notes-from-tag -- "$GITHUB_REF_NAME" "$asset"
+              --title "$title" "${notes[@]}" -- "$GITHUB_REF_NAME" "$asset"
           fi
 
       - name: Show the image reference

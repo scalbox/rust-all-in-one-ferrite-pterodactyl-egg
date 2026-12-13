@@ -379,7 +379,7 @@ To build plugins for Ferrite in an IDE such as Rider or Visual Studio, reference
 Notes:
 
 - From `bin/`, only the DLLs directly in the folder are needed. The [IDE project](#ide-project) does not use its subfolders, such as `linux-x64`, so you can skip them.
-- Ferrite runs on .NET 11, not on Unity. Reference the assemblies from `bin/` instead of those from a classic server's `RustDedicated_Data/Managed`. Code written against the classic assemblies may use Unity types that Ferrite does not have, and then fails to compile on the server.
+- Ferrite runs on .NET 11, not on Unity. Reference the assemblies from `bin/`. The `RustDedicated_Data/Managed` folder exists only on classic (Unity) servers: `ferrite-server` does not have it, and here `RustDedicated` is only a small launcher script. Code written against the classic assemblies may use Unity types that Ferrite does not have, and then fails to compile on the server.
 - Do not reference extensions that downloader plugins saved in `oxide/.oxide/`, such as `Oxide.Ext.Chaos.dll` or `Oxide.Ext.CarbonAliases.dll`. Use the copies in `.aio-ferrite/extensions/`. The [IDE project](#ide-project) below already skips them.
 - Take the assemblies again after a Rust, Oxide or Carbon update, so that your project matches the server.
 
@@ -595,6 +595,8 @@ Problems with a plugin or an extension itself belong to its author. Problems wit
 | `README.md`, `README.it.md` | This documentation in English and Italian |
 | `docs/` | Guide to running Ferrite with Oxide or Carbon on the standard Pterodactyl Rust egg, in English (`guide-ferrite.html`, `Guide-Rust-Ferrite-Oxide-Carbon-Pterodactyl.pdf`) and Italian (`guida-ferrite.html`, `Guida-Rust-Ferrite-Oxide-Carbon-Pterodactyl.pdf`) |
 | `.github/workflows/publish-ferrite.yml` | Builds and publishes the image and the release eggs |
+| `.github/changelog/<tag>.md` | What is new in each release; with the release notes after it, also the message of its tag |
+| `.github/release-notes.md` | Text added to every release after its changelog |
 | `LICENSE` | MIT License |
 
 ## License

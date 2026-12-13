@@ -379,7 +379,7 @@ Per compilare plugin per Ferrite in un IDE come Rider o Visual Studio, fai rifer
 Note:
 
 - Da `bin/` servono solo le DLL che si trovano direttamente nella cartella. Il [progetto per l'IDE](#progetto-per-lide) non usa le sue sottocartelle, come `linux-x64`, quindi puoi tralasciarle.
-- Ferrite gira su .NET 11, non su Unity. Fai riferimento agli assembly di `bin/` e non a quelli di `RustDedicated_Data/Managed` di un server classico. Il codice scritto per gli assembly classici può usare tipi Unity che Ferrite non ha, e allora non compila sul server.
+- Ferrite gira su .NET 11, non su Unity. Fai riferimento agli assembly di `bin/`. La cartella `RustDedicated_Data/Managed` esiste solo nei server classici (Unity): in `ferrite-server` non c'è, e qui `RustDedicated` è soltanto un piccolo script di avvio. Il codice scritto per gli assembly classici può usare tipi Unity che Ferrite non ha, e allora non compila sul server.
 - Non fare riferimento alle estensioni che i plugin downloader hanno salvato in `oxide/.oxide/`, come `Oxide.Ext.Chaos.dll` o `Oxide.Ext.CarbonAliases.dll`. Usa le copie in `.aio-ferrite/extensions/`. Il [progetto per l'IDE](#progetto-per-lide) qui sotto le esclude già.
 - Riprendi gli assembly dopo un aggiornamento di Rust, Oxide o Carbon, così il progetto corrisponde al server.
 
@@ -595,6 +595,8 @@ I problemi di un plugin o di un'estensione riguardano il suo autore. I problemi 
 | `README.md`, `README.it.md` | Questa documentazione in inglese e in italiano |
 | `docs/` | Guida all'uso di Ferrite con Oxide o Carbon sull'egg Rust standard di Pterodactyl, in inglese (`guide-ferrite.html`, `Guide-Rust-Ferrite-Oxide-Carbon-Pterodactyl.pdf`) e in italiano (`guida-ferrite.html`, `Guida-Rust-Ferrite-Oxide-Carbon-Pterodactyl.pdf`) |
 | `.github/workflows/publish-ferrite.yml` | Costruisce e pubblica l'immagine e gli egg delle release |
+| `.github/changelog/<tag>.md` | Le novità di ogni release; seguite dalle release notes, sono anche il messaggio del suo tag |
+| `.github/release-notes.md` | Testo aggiunto a ogni release dopo il suo changelog |
 | `LICENSE` | Licenza MIT |
 
 ## Licenza
