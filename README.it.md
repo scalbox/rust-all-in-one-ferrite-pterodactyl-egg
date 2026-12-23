@@ -101,12 +101,13 @@ Tutto ciò che riguarda Ferrite si trova in `/home/container/ferrite-server`:
 | Percorso | Contenuto |
 |---|---|
 | `RustDedicated`, `bin/` | File del server Ferrite scaricati da Steam |
-| `RustCarbonDedicated` | Launcher di Carbon, che avvia il server con Carbon |
+| `preload/` | Preloader di Carbon, `Carbon.Ferrite.dll`, che `RustDedicated` carica all'avvio (solo con Carbon) |
 | `control.sh` | Script di controllo scritto dall'installazione |
 | `.aio-ferrite/` | Stato dell'egg: revisione installata, pacchetto del framework ed estensioni in cache |
 | `oxide/` o `carbon/` | Cartella del framework con plugin, configurazioni, dati ed estensioni |
 | `HarmonyMods/` | Mod Harmony |
 | `server/<identity>/` | Mappa, salvataggi e configurazione del server |
+| `local/` | File che Ferrite crea durante l'esecuzione, come gli assembly di gioco modificati |
 | `logs/` | File di log del server (posizione predefinita di **Log File Location**) |
 | `steamcmd/`, `steamapps/`, `DepotDownloader/` | Strumenti di download e metadati Steam |
 
@@ -132,9 +133,9 @@ A ogni avvio del server, l'egg esegue automaticamente questi controlli prima di 
 |---|---|---|
 | Riparazione | Sono cambiati il framework o il metodo di download, è cambiata la build di Rust, oppure un avvio precedente si è interrotto | Verifica i file di gioco e reinstalla il framework |
 | Aggiornamento di Rust | **Auto Update** è `1` | Aggiorna Rust. Con **Validate Game Files** a `1` verifica anche i file e reinstalla il framework. Se arriva una nuova build di Rust, il pacchetto del framework viene riscaricato e reinstallato |
-| Aggiornamento del framework | **Framework Update** è `1` | Scarica il pacchetto attuale del framework e lo installa solo se è cambiato o se manca il suo file di bootstrap o il launcher |
+| Aggiornamento del framework | **Framework Update** è `1` | Scarica il pacchetto attuale del framework e lo installa solo se è cambiato o se manca il suo file di bootstrap o il preloader |
 | Estensioni | È selezionato un framework | Scarica, collega o rimuove le estensioni gestite dall'egg (vedi [Estensioni](#estensioni)) |
-| Lancio | Sempre | Costruisce la riga di comando dalle variabili del pannello e avvia `RustDedicated` (Vanilla e Oxide) o `RustCarbonDedicated` (Carbon) con gli stessi argomenti |
+| Lancio | Sempre | Costruisce la riga di comando dalle variabili del pannello e avvia `RustDedicated`, con qualsiasi framework |
 
 Oxide e Carbon sono attivi fin dal primo avvio. Vedi [Oxide e Carbon su Ferrite](#oxide-e-carbon-su-ferrite) per come viene installato ciascun framework.
 
@@ -153,10 +154,10 @@ La variabile **Modding Framework** sceglie il framework su entrambi i motori. Su
 |---|---|
 | `vanilla` | Nessuno |
 | `oxide` | Build Ferrite di Oxide.Rust da `downloads.oxidemod.com` (`Oxide.Rust-linux.zip`) |
-| `carbon` | Build Ferrite di Carbon dalle release GitHub di Carbon (`ferrite_new_engine_build`, `Carbon.Linux.Debug.Ferrite.tar.gz`) |
-| `carbon-minimal` | Lo stesso pacchetto di `carbon`, perché Carbon non pubblica una build Minimal per Ferrite. La console lo segnala a ogni avvio |
+| `carbon` | Build Ferrite di Carbon dalle release GitHub di Carbon (`edge_ferrite_build`, `Carbon.Linux.Debug.Ferrite.tar.gz`) |
+| `carbon-minimal` | Build Ferrite di Carbon Minimal dalla stessa release (`Carbon.Linux.Minimal.Ferrite.tar.gz`) |
 
-L'egg controlla ogni pacchetto prima di applicarlo. Un pacchetto Oxide deve contenere il bootstrap per Ferrite (`bin/Oxide.Rust.Bootstrap.dll`), e un pacchetto Carbon deve contenere il launcher per Ferrite (`RustCarbonDedicated`) e `carbon/managed/Carbon.Ferrite.dll`.
+L'egg controlla ogni pacchetto prima di applicarlo. Un pacchetto Oxide deve contenere il bootstrap per Ferrite (`bin/Oxide.Rust.Bootstrap.dll`), e un pacchetto Carbon deve contenere il preloader per Ferrite (`preload/Carbon.Ferrite.dll`) e `carbon/managed/Carbon.Preloader.dll`.
 
 **Modding Root Directory** decide dove il framework tiene i suoi file:
 
@@ -165,19 +166,20 @@ L'egg controlla ogni pacchetto prima di applicarlo. Un pacchetto Oxide deve cont
 
 ### Oxide e Carbon su Ferrite
 
-Entrambi i framework eseguono gli stessi plugin scritti per Oxide (`RustPlugin`), caricano le estensioni dalla propria cartella `extensions` e vengono tenuti aggiornati dall'egg allo stesso modo. Cambiano il modo in cui si avviano e le cartelle in cui tengono i file:
+Entrambi i framework eseguono gli stessi plugin scritti per Oxide (`RustPlugin`), caricano le estensioni dalla propria cartella `extensions` e vengono tenuti aggiornati dall'egg allo stesso modo. Entrambi si avviano con `RustDedicated`. Cambiano il modo in cui vengono caricati e le cartelle in cui tengono i file:
 
 | | Oxide | Carbon |
 |---|---|---|
-| Avviato con | `RustDedicated` | `RustCarbonDedicated`, con gli stessi argomenti |
-| File di gioco | Oxide sostituisce `bin/Assembly-CSharp.dll` e aggiunge `bin/Oxide.Rust.Bootstrap.dll`. Dopo una verifica dei file di gioco, l'egg reinstalla Oxide prima dell'avvio | Carbon lascia `bin/` invariata e scrive le sue copie modificate degli assembly di gioco in `carbon/ferrite/patched` prima di ogni avvio |
+| Caricato da | `bin/Oxide.Rust.Bootstrap.dll` | `preload/Carbon.Ferrite.dll` |
+| File di gioco | Oxide sostituisce `bin/Assembly-CSharp.dll` e aggiunge `bin/Oxide.Rust.Bootstrap.dll`. Dopo una verifica dei file di gioco, l'egg reinstalla Oxide prima dell'avvio | Carbon lascia `bin/` invariata. Ferrite tiene gli assembly modificati per Carbon in `local/preload/patched` e li prepara di nuovo quando cambiano i file di gioco |
+| Aggiornamenti | Dall'egg, a ogni avvio | Dall'egg, a ogni avvio. Carbon si aggiorna anche da solo quando parte, a meno che `Enabled` sotto `SelfUpdating` sia `false` nel suo `config.json` |
 | Plugin | `oxide/plugins` | `carbon/plugins` |
 | Configurazioni, dati, lingue | `oxide/config`, `oxide/data`, `oxide/lang` | `carbon/configs`, `carbon/data`, `carbon/lang` |
 | Estensioni | `oxide/extensions` | `carbon/extensions` |
 | Assembly del framework | `oxide/.oxide` | `carbon/managed` |
 | Tipi di plugin | `RustPlugin` | `RustPlugin` e `CarbonPlugin` |
 
-I server che usavano una build Carbon precedente, che partiva da una mod Harmony, vengono migrati al primo avvio: Carbon rimuove `HarmonyMods/Carbon.Ferrite.dll` e ripristina i file di gioco che aveva modificato. Anche l'egg rimuove quel file ogni volta che reinstalla il framework.
+I server che usavano una build Carbon precedente, che partiva da una mod Harmony o da un proprio launcher, vengono migrati automaticamente: l'egg rimuove i vecchi file di avvio quando installa la nuova build, e Carbon rimuove la sua vecchia cartella `carbon/ferrite` al primo avvio. Quando passi a Oxide o Vanilla, l'egg rimuove `preload/Carbon.Ferrite.dll`, così Carbon non viene più caricato. La cartella `carbon/` resta, con i tuoi plugin, configurazioni e dati.
 
 ## Estensioni
 
@@ -453,7 +455,7 @@ Differenze rispetto al server classico:
 
 Per provare velocemente i plugin puoi eseguire un server Ferrite con Oxide o Carbon sulla tua macchina, senza Pterodactyl. I passaggi qui sotto fanno a mano ciò che l'egg fa sul pannello. Servono circa 10 GB di spazio libero su disco. Il server include il proprio runtime .NET in `bin/win-x64` o `bin/linux-x64`.
 
-Installa un solo framework per cartella del server. Oxide modifica `bin/Assembly-CSharp.dll`, mentre Carbon legge i file di gioco originali, quindi una cartella che aveva Oxide va verificata con SteamCMD prima di installarci Carbon.
+Installa un solo framework per cartella del server. Oxide modifica `bin/Assembly-CSharp.dll`, mentre Carbon legge i file di gioco originali, quindi una cartella che aveva Oxide va verificata con SteamCMD prima di installarci Carbon. In una cartella che aveva Carbon, elimina `preload/Carbon.Ferrite.dll` prima di installare Oxide, altrimenti viene caricato anche Carbon.
 
 #### Windows
 
@@ -482,25 +484,16 @@ Esegui questi comandi in PowerShell. L'esempio usa `C:\Ferrite`; va bene qualsia
    Carbon:
 
    ```powershell
-   Invoke-WebRequest https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_engine_build/Carbon.Windows.Debug.Ferrite.zip -OutFile C:\Ferrite\Carbon.Ferrite.zip
+   Invoke-WebRequest https://github.com/CarbonCommunity/Carbon/releases/download/edge_ferrite_build/Carbon.Windows.Debug.Ferrite.zip -OutFile C:\Ferrite\Carbon.Ferrite.zip
    Expand-Archive C:\Ferrite\Carbon.Ferrite.zip C:\Ferrite\server -Force
    ```
 
-3. Avvia il server. Con Oxide usa `RustDedicated.exe`:
+3. Avvia il server. Il comando è lo stesso con Oxide e Carbon:
 
    ```powershell
    cd C:\Ferrite\server
    .\RustDedicated.exe -batchmode -nographics +server.ip 127.0.0.1 +server.port 28015 +server.queryport 28017 +server.identity local +server.hostname "Local Ferrite" +server.level "Procedural Map" +server.worldsize 1000 +server.seed 1 +server.maxplayers 10 +rcon.ip 127.0.0.1 +rcon.port 28016 +rcon.web 1 +rcon.password "ChangeThisPassword" +app.port -1 -logfile logs\local.log
    ```
-
-   Con Carbon usa `RustCarbonDedicated.exe` con gli stessi argomenti:
-
-   ```powershell
-   cd C:\Ferrite\server
-   .\RustCarbonDedicated.exe -batchmode -nographics +server.ip 127.0.0.1 +server.port 28015 +server.queryport 28017 +server.identity local +server.hostname "Local Ferrite" +server.level "Procedural Map" +server.worldsize 1000 +server.seed 1 +server.maxplayers 10 +rcon.ip 127.0.0.1 +rcon.port 28016 +rcon.web 1 +rcon.password "ChangeThisPassword" +app.port -1 -logfile logs\local.log
-   ```
-
-   Microsoft Defender può mettere in quarantena `RustCarbonDedicated.exe` con un rilevamento basato su machine learning (`Trojan:Win32/Bearfoos.B!ml`), come è successo durante le prove di questa guida. In quel caso, verifica che l'archivio scaricato corrisponda a `SHA256SUMS.txt` della stessa release di Carbon, e invia il file a Microsoft per l'analisi prima di decidere se ripristinarlo.
 
 #### Linux
 
@@ -529,21 +522,14 @@ Questi comandi seguono gli stessi passaggi dello script di controllo dell'egg. I
    Carbon:
 
    ```bash
-   curl -L https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_engine_build/Carbon.Linux.Debug.Ferrite.tar.gz | tar -xz -C server
+   curl -L https://github.com/CarbonCommunity/Carbon/releases/download/edge_ferrite_build/Carbon.Linux.Debug.Ferrite.tar.gz | tar -xz -C server
    ```
 
-3. Avvia il server. Con Oxide usa `RustDedicated`:
+3. Avvia il server. Il comando è lo stesso con Oxide e Carbon:
 
    ```bash
    cd ~/ferrite/server
    LD_LIBRARY_PATH="$PWD/bin:$PWD" ./RustDedicated -batchmode -nographics +server.ip 127.0.0.1 +server.port 28015 +server.queryport 28017 +server.identity local +server.hostname "Local Ferrite" +server.level "Procedural Map" +server.worldsize 1000 +server.seed 1 +server.maxplayers 10 +rcon.ip 127.0.0.1 +rcon.port 28016 +rcon.web 1 +rcon.password "ChangeThisPassword" +app.port -1 -logfile logs/local.log
-   ```
-
-   Con Carbon usa `RustCarbonDedicated` con gli stessi argomenti:
-
-   ```bash
-   cd ~/ferrite/server
-   LD_LIBRARY_PATH="$PWD/bin:$PWD" ./RustCarbonDedicated -batchmode -nographics +server.ip 127.0.0.1 +server.port 28015 +server.queryport 28017 +server.identity local +server.hostname "Local Ferrite" +server.level "Procedural Map" +server.worldsize 1000 +server.seed 1 +server.maxplayers 10 +rcon.ip 127.0.0.1 +rcon.port 28016 +rcon.web 1 +rcon.password "ChangeThisPassword" +app.port -1 -logfile logs/local.log
    ```
 
 #### Lavorare con il server locale
@@ -552,7 +538,7 @@ Questi comandi seguono gli stessi passaggi dello script di controllo dell'egg. I
 - Salva un plugin in `server/oxide/plugins` o `server/carbon/plugins`. Il framework lo compila e lo carica da solo, e lo ricarica ogni volta che salvi il file. Errori di compilazione e output dei plugin compaiono nell'output del server e in `logs/local.log`.
 - `+server.ip 127.0.0.1` e `+rcon.ip 127.0.0.1` rendono il server raggiungibile solo dalla tua macchina.
 - Per fermare il server, invia `quit` via WebRCON (`ws://127.0.0.1:28016/<password>`) con un qualsiasi client RCON per Rust. Rust salva il mondo e si chiude.
-- Per aggiornare Rust, esegui di nuovo il comando di SteamCMD. Con Oxide, estrai poi di nuovo il pacchetto Oxide, perché un aggiornamento di Rust sostituisce `bin/Assembly-CSharp.dll` con la versione senza Oxide. Carbon lascia `bin/` invariata e prepara i nuovi file di gioco al prossimo avvio. Per aggiornare il framework stesso, scarica ed estrai di nuovo il suo pacchetto.
+- Per aggiornare Rust, esegui di nuovo il comando di SteamCMD. Con Oxide, estrai poi di nuovo il pacchetto Oxide, perché un aggiornamento di Rust sostituisce `bin/Assembly-CSharp.dll` con la versione senza Oxide. Carbon lascia `bin/` invariata e i nuovi file di gioco vengono preparati al prossimo avvio. Per aggiornare il framework stesso, scarica ed estrai di nuovo il suo pacchetto. Carbon si aggiorna anche da solo quando parte.
 - Fai puntare l'IDE agli assembly di questo server locale, come descritto in [Assembly del server](#assembly-del-server), così il progetto corrisponde al server su cui fai i test.
 
 ## Risoluzione dei problemi
@@ -564,7 +550,7 @@ Questi comandi seguono gli stessi passaggi dello script di controllo dell'egg. I
 | `Ferrite: Modding Root Directory must be inside ferrite-server.` | La cartella personalizzata del framework punta fuori da `ferrite-server`. Usa un percorso relativo oppure `oxide` / `carbon`. |
 | `Ferrite: Reinstall to retrieve the Ferrite files.` | Mancano i file di Ferrite. Fai clic su **Reinstall Server**. |
 | `Ferrite: The download did not leave a complete Ferrite installation.` | SteamCMD o DepotDownloader non hanno completato il download. Controlla lo spazio libero su disco e avvia di nuovo il server. |
-| `Ferrite: The Oxide archive is missing the Ferrite bootstrap.` o `The Carbon archive is missing the Ferrite launcher.` | Il pacchetto del framework pubblicato è incompleto. L'avvio si ferma prima di modificare il framework installato. Riprova più tardi, oppure imposta **Framework Update** su `0` per mantenere la versione attuale. |
+| `Ferrite: The Oxide archive is missing the Ferrite bootstrap.` o `The Carbon archive is missing the Ferrite preloader.` | Il pacchetto del framework pubblicato è incompleto. L'avvio si ferma prima di modificare il framework installato. Riprova più tardi, oppure imposta **Framework Update** su `0` per mantenere la versione attuale. |
 | `Ferrite: Invalid quoting in Additional Arguments.` | Una virgoletta in **Additional Arguments** non è chiusa. Correggi le virgolette come faresti in una shell. |
 | `Ferrite: could not attach the console to the log file ...` | Non è stato possibile seguire il file di log, quindi l'output del server non arriva in console. Controlla **Log File Location**. |
 | `Ferrite: could not download <extension>.` | L'origine dell'estensione non era raggiungibile. Resta in uso la copia precedente, e il prossimo avvio riprova. |

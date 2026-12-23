@@ -8,7 +8,7 @@
     size: A4;
     margin: 22mm 18mm 20mm 18mm;
     @top-left { content: "Rust Ferrite con Oxide o Carbon su Pterodactyl"; font: 600 8pt "Segoe UI", Arial, sans-serif; color: #8a8f98; letter-spacing: .04em; text-transform: uppercase; }
-    @top-right { content: "Guida operativa · v1.1"; font: 8pt "Segoe UI", Arial, sans-serif; color: #8a8f98; }
+    @top-right { content: "Guida operativa · v1.2"; font: 8pt "Segoe UI", Arial, sans-serif; color: #8a8f98; }
     @bottom-right { content: counter(page) " / " counter(pages); font: 600 8.5pt "Segoe UI", Arial, sans-serif; color: #5b6170; }
     @bottom-left { content: "Dicembre 2026"; font: 8pt "Segoe UI", Arial, sans-serif; color: #8a8f98; }
   }
@@ -286,8 +286,8 @@
     </div>
   </div>
   <div class="meta">
-    <div><b>Versione 1.1</b>Edizione del documento</div>
-    <div><b>13 dicembre 2026</b>Data di riferimento</div>
+    <div><b>Versione 1.2</b>Edizione del documento</div>
+    <div><b>23 dicembre 2026</b>Data di riferimento</div>
     <div><b>Pterodactyl</b>Panel 1.x · Wings Linux x86-64</div>
   </div>
 </div>
@@ -312,7 +312,7 @@
       <li>Imposta <b>Modding Framework = <code>vanilla</code></b>.</li>
       <li>Nel manifest Steam scrivi <code>"BetaKey" "new-engine"</code> in <code>UserConfig</code>.</li>
       <li>Avvia: steamcmd scarica Ferrite nella root (circa 8,4 GB).</li>
-      <li>Estrai nella root il pacchetto di <b>Oxide per Ferrite</b> o di <b>Carbon per Ferrite</b>. Con Carbon, lo Startup Command avvia <code>./RustCarbonDedicated</code>.</li>
+      <li>Estrai nella root il pacchetto di <b>Oxide per Ferrite</b> o di <b>Carbon per Ferrite</b>. Lo Startup Command resta com'è.</li>
       <li>Dopo ogni aggiornamento di Ferrite, con Oxide riestrai lo zip aggiornato. Con Carbon non serve nulla.</li>
     </ol>
   </div>
@@ -321,30 +321,29 @@
 <!-- ================= 1. PANORAMICA ================= -->
 <section class="chapter" id="overview">
   <h2><span class="num">01</span>Panoramica</h2>
-  <p class="lead">Su un hosting che offre solo l'egg Rust standard (<code>ghcr.io/pterodactyl/games:rust</code>) Ferrite funziona con Oxide o Carbon senza cambiare egg: si porta l'installazione Steam sul branch <code>new-engine</code>, si imposta il framework su <code>vanilla</code> e si installa a mano la build per Ferrite di Oxide o di Carbon. Carbon richiede inoltre che lo Startup Command avvii <code>./RustCarbonDedicated</code>.</p>
+  <p class="lead">Su un hosting che offre solo l'egg Rust standard (<code>ghcr.io/pterodactyl/games:rust</code>) Ferrite funziona con Oxide o Carbon senza cambiare egg: si porta l'installazione Steam sul branch <code>new-engine</code>, si imposta il framework su <code>vanilla</code> e si installa a mano la build per Ferrite di Oxide o di Carbon. Con entrambi lo Startup Command resta com'è.</p>
 
   <h3>Cos'è Ferrite</h3>
   <p>Ferrite è il nuovo motore di Rust: non usa Unity e gira su .NET. È pubblicato come branch Steam <code>new-engine</code> dell'app 258550.</p>
-  <p>Nella root il file <code>RustDedicated</code> è un <b>launcher di circa 1 KiB</b>, non il binario del gioco. Sceglie la cartella <code>bin/linux-x64/</code>, la aggiunge a <code>LD_LIBRARY_PATH</code> e avvia <code>bin/linux-x64/RustDedicated</code> con gli stessi parametri ricevuti. Il server vero, con il runtime .NET, sta in <code>bin/linux-x64/</code>. Carbon aggiunge un proprio launcher, <code>RustCarbonDedicated</code>, che avvia lo stesso server con Carbon.</p>
+  <p>Nella root il file <code>RustDedicated</code> è un <b>launcher di circa 1 KiB</b>, non il binario del gioco. Sceglie la cartella <code>bin/linux-x64/</code>, la aggiunge a <code>LD_LIBRARY_PATH</code> e avvia <code>bin/linux-x64/RustDedicated</code> con gli stessi parametri ricevuti. Il server vero, con il runtime .NET, sta in <code>bin/linux-x64/</code>. Oxide viene caricato da <code>bin/</code>, Carbon da <code>preload/</code>: entrambi si avviano con questo stesso file.</p>
 
   <h3>Cosa fa l'immagine games:rust a ogni avvio</h3>
   <div class="flow">
     <div class="box"><b>Passo 1</b><strong>Root</strong><code>cd /home/container</code></div>
     <div class="box hl"><b>Passo 2</b><strong>Aggiornamento</strong><code>app_update 258550</code> senza <code>-beta</code>: segue il <code>BetaKey</code> del manifest</div>
     <div class="box hl"><b>Passo 3</b><strong>Framework</strong><code>oxide</code> / <code>carbon</code> classici scaricati qui; con <code>vanilla</code> niente</div>
-    <div class="box"><b>Passo 4</b><strong>Avvio</strong>lo Startup Command: <code>./RustDedicated</code> o <code>./RustCarbonDedicated</code></div>
+    <div class="box"><b>Passo 4</b><strong>Avvio</strong>lo Startup Command, che esegue <code>./RustDedicated</code></div>
   </div>
   <p>Il passo 4 fa partire Ferrite senza modifiche. Il passo 2 resta su <code>new-engine</code> grazie al campo <code>BetaKey</code> del manifest Steam. Il passo 3 va disattivato con <code>vanilla</code>, altrimenti la build classica per Unity di Oxide o di Carbon finisce sopra Ferrite.</p>
 
   <h3>Limiti da conoscere</h3>
   <div class="callout warn">
     <span class="title">Dopo ogni aggiornamento: Oxide va reinstallato, Carbon continua a funzionare</span>
-    Ogni aggiornamento di Ferrite sostituisce <code>bin/Assembly-CSharp.dll</code>, quindi Oxide smette di caricarsi finché non riestrai il suo zip aggiornato (capitolo 4). Carbon lascia <code>bin/</code> invariata e prepara da solo i nuovi file di gioco al prossimo avvio. Con entrambi, plugin, configurazioni e dati restano al loro posto.
+    Ogni aggiornamento di Ferrite sostituisce <code>bin/Assembly-CSharp.dll</code>, quindi Oxide smette di caricarsi finché non riestrai il suo zip aggiornato (capitolo 4). Carbon lascia <code>bin/</code> invariata, e i nuovi file di gioco vengono preparati al prossimo avvio. Con entrambi, plugin, configurazioni e dati restano al loro posto.
   </div>
   <ul>
     <li><b>Branch da verificare.</b> Il mantenimento del branch tramite <code>BetaKey</code> è il comportamento noto di steamcmd, ma non è stato provato su questa immagine. Va verificato al primo avvio.</li>
     <li><b>Immagine diversa.</b> L'immagine games:rust non è quella Debian 13 dell'egg Ferrite. Errori <code>GLIBC_...</code> o di librerie mancanti si risolvono solo con l'hoster.</li>
-    <li><b>Startup Command per Carbon.</b> In Pterodactyl solo un amministratore può cambiare lo Startup Command. Se non puoi cambiarlo, chiedi all'hoster di sostituire <code>./RustDedicated</code> con <code>./RustCarbonDedicated</code>.</li>
     <li><b>Plugin ed estensioni.</b> Molti plugin ed estensioni scritti per il server classico vanno adattati prima di funzionare su Ferrite.</li>
   </ul>
 </section>
@@ -352,13 +351,12 @@
 <!-- ================= 2. STARTUP ================= -->
 <section class="chapter" id="startup">
   <h2><span class="num">02</span>Impostazioni Startup</h2>
-  <p class="lead"><b>Modding Framework</b> deve restare <code>vanilla</code> finché il server è su Ferrite, sia con Oxide sia con Carbon. Con Oxide non cambia altro; con Carbon lo Startup Command avvia <code>./RustCarbonDedicated</code> invece di <code>./RustDedicated</code>.</p>
+  <p class="lead"><b>Modding Framework</b> deve restare <code>vanilla</code> finché il server è su Ferrite, sia con Oxide sia con Carbon. Nessun'altra variabile va cambiata, e lo Startup Command resta com'è.</p>
 
   <table>
     <thead><tr><th style="width:27%">Variabile</th><th style="width:20%">Valore su Ferrite</th><th>Note</th></tr></thead>
     <tbody>
       <tr><td>Modding Framework <span class="tag must">Cambia</span></td><td><code>vanilla</code></td><td>Obbligatorio con Oxide e con Carbon. Con <code>oxide</code> o <code>carbon</code>, a ogni avvio l'immagine estrae la build classica per Unity sopra Ferrite.</td></tr>
-      <tr><td>Startup Command <span class="tag must">Carbon</span></td><td>Oxide: invariato<br>Carbon: da cambiare</td><td>Con Carbon sostituisci solo <code>./RustDedicated</code> con <code>./RustCarbonDedicated</code> e lascia il resto. Solo un amministratore può cambiarlo.</td></tr>
       <tr><td>Additional Arguments</td><td>quelli attuali</td><td>Passati invariati al server Ferrite. I convar <code>+nome valore</code> funzionano; i parametri Unity con un trattino (<code>-nographics</code>, <code>-force-...</code>) possono essere ignorati. Un convar sconosciuto viene segnalato nel log e ignorato.</td></tr>
       <tr><td>RCON Password</td><td>quella attuale</td><td>Solo lettere, numeri, <code>.</code> <code>_</code> <code>-</code>. Ferrite rifiuta le password deboli e il server non parte. Serve anche alla console del pannello.</td></tr>
       <tr><td>Save Interval <span class="tag adv">Consigliato</span></td><td>300–600</td><td>Ogni 60 secondi funziona ma pesa inutilmente; l'egg Ferrite usa 600.</td></tr>
@@ -366,6 +364,7 @@
       <tr><td>World Size, World Seed</td><td>a scelta</td><td>Il passaggio a Ferrite equivale a un wipe della mappa.</td></tr>
       <tr><td>Server Name, Description, URL, Max Players, Server Image, Server Logo</td><td>invariati</td><td></td></tr>
       <tr><td>RCON Port, App Port, Query Port</td><td>invariati</td><td>In sola lettura.</td></tr>
+      <tr><td>Startup Command <span class="tag keep">Invariato</span></td><td>invariato</td><td>Deve eseguire <code>./RustDedicated</code>, sia con Oxide sia con Carbon.</td></tr>
       <tr><td>Docker Image <span class="tag keep">Invariata</span></td><td>invariata</td><td><code>ghcr.io/pterodactyl/games:rust</code></td></tr>
     </tbody>
   </table>
@@ -468,15 +467,15 @@
     <div class="card green">
       <h4>Carbon</h4>
       <ol class="steps">
-        <li>Scarica <a href="https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_engine_build/Carbon.Linux.Debug.Ferrite.tar.gz">Carbon.Linux.Debug.Ferrite.tar.gz</a>.</li>
+        <li>Scarica <a href="https://github.com/CarbonCommunity/Carbon/releases/download/edge_ferrite_build/Carbon.Linux.Debug.Ferrite.tar.gz">Carbon.Linux.Debug.Ferrite.tar.gz</a>.</li>
         <li>Caricalo nella root, estrailo lì sovrascrivendo, poi cancella l'archivio.</li>
-        <li>Verifica che esistano <code>RustCarbonDedicated</code> e <code>carbon/managed/Carbon.Ferrite.dll</code>.</li>
-        <li>Nello Startup Command sostituisci <code>./RustDedicated</code> con <code>./RustCarbonDedicated</code> (amministratore).</li>
+        <li>Verifica che esistano <code>preload/Carbon.Ferrite.dll</code> e <code>carbon/managed/Carbon.Preloader.dll</code>.</li>
+        <li>Lo Startup Command resta com'è.</li>
       </ol>
     </div>
   </div>
 <pre style="white-space:pre-wrap;word-break:break-all"><span class="file">URL di download</span>Oxide:  https://downloads.oxidemod.com/artifacts/Oxide.Rust/ferrite/Oxide.Rust-linux.zip
-Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_engine_build/Carbon.Linux.Debug.Ferrite.tar.gz</pre>
+Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/edge_ferrite_build/Carbon.Linux.Debug.Ferrite.tar.gz</pre>
 
   <h3><span class="step">6</span>Plugin ed estensioni</h3>
   <ul>
@@ -505,14 +504,14 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_
   <p class="lead">Dopo ogni aggiornamento di Ferrite, con Oxide va riestratto lo zip aggiornato per Ferrite, mentre Carbon continua a funzionare da solo. Con entrambi, plugin, configurazioni e dati restano su disco.</p>
 
   <h3>Cosa succede a ogni avvio</h3>
-  <p>L'immagine aggiorna Ferrite con steamcmd. Se è uscita una nuova build, Steam sostituisce i file di gioco, tra cui <code>bin/Assembly-CSharp.dll</code>. Con Oxide, Oxide non si carica più e il server parte vanilla. Con Carbon i file in <code>bin/</code> non sono mai stati modificati: Carbon prepara le sue copie dei nuovi file di gioco in <code>carbon/ferrite/patched</code> e parte come sempre.</p>
+  <p>L'immagine aggiorna Ferrite con steamcmd. Se è uscita una nuova build, Steam sostituisce i file di gioco, tra cui <code>bin/Assembly-CSharp.dll</code>. Con Oxide, Oxide non si carica più e il server parte vanilla. Con Carbon i file in <code>bin/</code> non sono mai stati modificati: Ferrite prepara di nuovo le copie per Carbon in <code>local/preload/patched</code> e Carbon parte come sempre.</p>
 
   <div class="cols">
     <div class="card green">
       <h4>Steam non tocca mai</h4>
       <ul>
         <li><code>oxide/</code> o <code>carbon/</code>: plugin, config, data, lang, logs, estensioni</li>
-        <li><code>RustCarbonDedicated</code> e <code>carbon/managed</code></li>
+        <li><code>preload/</code>, con <code>Carbon.Ferrite.dll</code> di Carbon</li>
         <li><code>server/rust/</code>: mappa, salvataggi, <code>cfg/</code></li>
         <li>ogni file creato da te</li>
       </ul>
@@ -542,12 +541,17 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_
   </ol>
 
   <h3>Aggiornare Carbon</h3>
+  <p>Carbon si aggiorna da solo quando il server parte. Per installare a mano la build attuale:</p>
   <ol class="steps">
     <li>Ferma il server.</li>
-    <li>Riscarica <a href="https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_engine_build/Carbon.Linux.Debug.Ferrite.tar.gz">Carbon.Linux.Debug.Ferrite.tar.gz</a> quando Carbon pubblica una nuova build per Ferrite.</li>
+    <li>Riscarica <a href="https://github.com/CarbonCommunity/Carbon/releases/download/edge_ferrite_build/Carbon.Linux.Debug.Ferrite.tar.gz">Carbon.Linux.Debug.Ferrite.tar.gz</a>.</li>
     <li>Caricalo nella root, estrailo sovrascrivendo, cancella l'archivio.</li>
     <li>Avvia e verifica con <code>c.version</code> e <code>c.plugins</code>.</li>
   </ol>
+  <div class="callout warn">
+    <span class="title">Se il tuo Startup Command avvia ./RustCarbonDedicated</span>
+    Le build precedenti di Carbon per Ferrite usavano quel launcher. La build attuale non lo ha e lo rimuove al primo avvio: estrai di nuovo il pacchetto e fai rimettere a un amministratore <code>./RustDedicated</code> nello Startup Command.
+  </div>
   <div class="callout info">
     <span class="title">Build del framework non ancora disponibile?</span>
     Aspetta qualche ora e riprova. Un plugin rotto dalle modifiche del gioco mostra un errore di compilazione nel log: serve l'aggiornamento dall'autore, ma la sua configurazione e i suoi dati restano.
@@ -575,7 +579,7 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_
       <ul>
         <li><code>RustDedicated</code>, <code>runds.sh</code></li>
         <li><code>bin/</code>, <code>steamapps/</code></li>
-        <li><code>oxide/</code>, oppure <code>carbon/</code> e <code>RustCarbonDedicated</code></li>
+        <li><code>oxide/</code>, oppure <code>carbon/</code> e <code>preload/</code></li>
         <li><code>HarmonyMods/</code> se servono</li>
       </ul>
     </div>
@@ -593,7 +597,7 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_
     <li>Sul server di destinazione, dopo il backup e con il server fermo, cancella <code>RustDedicated</code>, <code>runds.sh</code> e <code>RustDedicated_Data/</code>.</li>
     <li>Carica l'archivio nella root ed estrailo lì: il contenuto, non la cartella <code>ferrite-server</code>.</li>
     <li>Controlla che <code>steamapps/appmanifest_258550.acf</code> abbia <code>"BetaKey" "new-engine"</code> sia in <code>UserConfig</code> sia in <code>MountedConfig</code>. Qui <code>MountedConfig</code> deve dire <code>new-engine</code>, perché i file copiati sono davvero Ferrite.</li>
-    <li>Modding Framework = <code>vanilla</code>; con Carbon, lo Startup Command avvia <code>./RustCarbonDedicated</code>. Poi avvia e verifica come al passo 4 dell'installazione.</li>
+    <li>Modding Framework = <code>vanilla</code>. Poi avvia e verifica come al passo 4 dell'installazione.</li>
   </ol>
   <div class="callout warn">
     <span class="title">Se dopo il primo aggiornamento torna il binario classico</span>
@@ -625,7 +629,7 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_
   <ol class="steps">
     <li>Ferma il server.</li>
     <li>Backups → ripristina il backup fatto al passo 1 dell'installazione.</li>
-    <li>Startup → Modding Framework = <code>oxide</code> o <code>carbon</code>, come prima del passaggio. Con Carbon, rimetti lo Startup Command su <code>./RustDedicated</code>.</li>
+    <li>Startup → Modding Framework = <code>oxide</code> o <code>carbon</code>, come prima del passaggio.</li>
     <li>Avvia.</li>
   </ol>
 
@@ -633,11 +637,11 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_
   <ol class="steps">
     <li>Ferma il server.</li>
     <li>In <code>steamapps/appmanifest_258550.acf</code>, nel blocco <code>UserConfig</code>, metti <code>"BetaKey" "public"</code> oppure togli la riga. <code>MountedConfig</code> si lascia com'è.</li>
-    <li>Startup → Modding Framework = <code>oxide</code> o <code>carbon</code>. Il pacchetto del framework classico non serve: l'immagine lo scarica ed estrae da sola a ogni avvio. Con Carbon, rimetti lo Startup Command su <code>./RustDedicated</code>.</li>
+    <li>Startup → Modding Framework = <code>oxide</code> o <code>carbon</code>. Il pacchetto del framework classico non serve: l'immagine lo scarica ed estrae da sola a ogni avvio.</li>
     <li>Rimetti le DLL di <code>HarmonyMods_classic/</code> in <code>HarmonyMods/</code>.</li>
     <li>Rimetti in <code>server/rust/</code> i <code>.sav</code> e <code>.map</code> di <code>classic_saves/</code>, oppure fai un wipe. I salvataggi creati su Ferrite probabilmente non funzionano sul classico.</li>
     <li>Se hai sostituito dei plugin con versioni solo per Ferrite, rimetti le versioni classiche.</li>
-    <li>Facoltativo: cancella <code>bin/</code>, dove restano i file di Oxide per Ferrite, e con Carbon <code>RustCarbonDedicated</code> e <code>carbon/ferrite/</code>. Sono innocui ma inutili.</li>
+    <li>Facoltativo: cancella <code>bin/</code>, dove restano i file di Oxide per Ferrite, <code>local/</code>, e con Carbon <code>preload/</code>. Sono innocui ma inutili.</li>
     <li>Avvia. steamcmd riscarica il Rust classico, poi l'immagine installa il framework classico.</li>
   </ol>
 <pre><span class="file">steamapps/appmanifest_258550.acf · rollback</span><span class="s">"UserConfig"</span>
@@ -663,7 +667,7 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_
 <!-- ================= 7. PROBLEMI ================= -->
 <section class="chapter cont" id="troubleshooting">
   <h2><span class="num">07</span>Risoluzione problemi</h2>
-  <p class="lead">La maggior parte dei problemi dipende dal branch Steam, da una build del framework non allineata a Ferrite, dallo Startup Command o da componenti pensati per Unity.</p>
+  <p class="lead">La maggior parte dei problemi dipende dal branch Steam, da una build del framework non allineata a Ferrite o da componenti pensati per Unity.</p>
 
   <table>
     <thead><tr><th style="width:29%">Sintomo</th><th style="width:31%">Causa probabile</th><th>Soluzione</th></tr></thead>
@@ -671,8 +675,8 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_
       <tr><td>Dopo il primo avvio <code>RustDedicated</code> pesa ancora decine di MB</td><td>steamcmd non ha seguito <code>BetaKey</code></td><td>Ricontrolla <code>UserConfig</code> nel manifest; se è corretto, usa il Piano B.</td></tr>
       <tr><td>Dopo un aggiornamento torna il binario classico</td><td>steamcmd ha ripreso il branch <code>public</code></td><td>Serve l'hoster: <code>AUTO_UPDATE=0</code> o l'egg Ferrite.</td></tr>
       <tr><td><code>oxide.version</code> non risponde, plugin fermi</td><td>Un aggiornamento di Ferrite ha sostituito <code>bin/Assembly-CSharp.dll</code></td><td>Riestrai lo zip aggiornato di Oxide per Ferrite.</td></tr>
-      <tr><td><code>c.version</code> non risponde, Carbon non si carica</td><td>Lo Startup Command avvia ancora <code>./RustDedicated</code></td><td>Fai impostare a un amministratore <code>./RustCarbonDedicated</code> nello Startup Command.</td></tr>
-      <tr><td><code>Permission denied</code> all'avvio di <code>RustCarbonDedicated</code></td><td>Il file è stato estratto senza il permesso di esecuzione</td><td>Nel file manager del pannello imposta i permessi di <code>RustCarbonDedicated</code> a <code>755</code>.</td></tr>
+      <tr><td><code>c.version</code> non risponde, Carbon non si carica</td><td>Manca <code>preload/Carbon.Ferrite.dll</code></td><td>Estrai di nuovo nella root il pacchetto di Carbon per Ferrite, con tutte le sue cartelle.</td></tr>
+      <tr><td><code>./RustCarbonDedicated: No such file or directory</code></td><td>Lo Startup Command avvia ancora il launcher delle build precedenti di Carbon</td><td>Fai rimettere a un amministratore <code>./RustDedicated</code> nello Startup Command.</td></tr>
       <tr><td>Il server non parte dopo l'estrazione del framework</td><td>Build del framework non allineata alla build di Ferrite</td><td>Riscarica il pacchetto più recente; se non c'è ancora, aspetta qualche ora.</td></tr>
       <tr><td>Errori <code>GLIBC_...</code> o librerie mancanti</td><td>L'immagine games:rust non è compatibile con questa build di Ferrite</td><td>Serve l'hoster (immagine Ferrite).</td></tr>
       <tr><td>Il server non parte dopo il cambio della password RCON</td><td>Password RCON debole</td><td>Password lunga con lettere, numeri, <code>.</code> <code>_</code> <code>-</code>.</td></tr>
@@ -687,8 +691,8 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/ferrite_new_
     <li><a href="https://raw.githubusercontent.com/pterodactyl/yolks/master/games/rust/entrypoint.sh">entrypoint.sh dell'immagine games:rust (pterodactyl/yolks)</a><span class="url">raw.githubusercontent.com/pterodactyl/yolks/master/games/rust/entrypoint.sh</span></li>
     <li><a href="https://github.com/scalbox/rust-all-in-one-ferrite-pterodactyl-egg">Rust All-in-One Pterodactyl Egg 4.2.0 with Ferrite Support</a><span class="url">github.com/scalbox/rust-all-in-one-ferrite-pterodactyl-egg</span></li>
     <li><a href="https://downloads.oxidemod.com/artifacts/Oxide.Rust/ferrite/Oxide.Rust-linux.zip">Oxide.Rust-linux.zip, build Ferrite</a><span class="url">downloads.oxidemod.com/artifacts/Oxide.Rust/ferrite/Oxide.Rust-linux.zip</span></li>
-    <li><a href="https://github.com/CarbonCommunity/Carbon/releases/tag/ferrite_new_engine_build">Carbon per Ferrite, release ferrite_new_engine_build</a><span class="url">github.com/CarbonCommunity/Carbon/releases/tag/ferrite_new_engine_build</span></li>
-    <li><a href="https://github.com/CarbonCommunity/Carbon/blob/d60e7f394e495948cc7eb091b95bb8701df467c9/docs/FERRITE-LAUNCHER.md">RustCarbonDedicated: avvio dei server Ferrite con Carbon (documentazione di Carbon)</a><span class="url">github.com/CarbonCommunity/Carbon/blob/d60e7f394e495948cc7eb091b95bb8701df467c9/docs/FERRITE-LAUNCHER.md</span></li>
+    <li><a href="https://github.com/CarbonCommunity/Carbon/releases/tag/edge_ferrite_build">Carbon per Ferrite, release edge_ferrite_build</a><span class="url">github.com/CarbonCommunity/Carbon/releases/tag/edge_ferrite_build</span></li>
+    <li><a href="https://github.com/CarbonCommunity/Carbon/blob/4e940d28eb095db85e31e53f0ce8816366629c64/docs/FERRITE.md">Carbon per Ferrite: installazione e avvio (documentazione di Carbon)</a><span class="url">github.com/CarbonCommunity/Carbon/blob/4e940d28eb095db85e31e53f0ce8816366629c64/docs/FERRITE.md</span></li>
     <li><code>RustDedicated</code>, <code>runds.sh</code> e <code>steamapps/appmanifest_258550.acf</code> di un'installazione Ferrite (branch <code>new-engine</code>, build 27243089)</li>
   </ul>
 </section>

@@ -6,7 +6,7 @@ Ferrite (new-engine) servers run Vanilla, Oxide or Carbon, with the same automat
 
 Highlights
 - Oxide and Carbon on Ferrite: the egg downloads the framework, checks the package, installs it and keeps it up to date on every start.
-- Carbon starts through its RustCarbonDedicated launcher with the same arguments as RustDedicated. Carbon never changes the game files in bin/, and it is active from the first launch.
+- Carbon and Carbon Minimal start with RustDedicated, like Oxide and Vanilla. Carbon never changes the game files in bin/, and it is active from the first launch.
 - Extensions managed by the egg on Ferrite: Chaos, Chaos NPC, Discord, RustEdit and Carbon Aliases (Oxide), each with its own switch.
 - Plugin development guide for Oxide and Carbon: assemblies to reference, a ready-made IDE project and a local Ferrite server.
 - New guide for hosts that only offer the standard Rust egg: running Ferrite with Oxide or Carbon on the games:rust image, in English and Italian (HTML and PDF in docs/).
