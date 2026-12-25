@@ -1,4 +1,4 @@
-Rust All-in-One Pterodactyl Egg 4.2.0 with Ferrite Support
+Rust All-in-One Pterodactyl Egg 4.2.1 with Ferrite Support
 
 Optional: [Oxide.Ext.FerritePort](https://github.com/scalbox/Oxide.Ext.FerritePort) converts plugins and extensions written for Unity-based Rust to Ferrite automatically while the server loads them, on Oxide and on Carbon. The egg does not need it: add the extension to the server whenever you want this conversion done for you.
 

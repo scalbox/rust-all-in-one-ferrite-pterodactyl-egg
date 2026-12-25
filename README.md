@@ -1,4 +1,4 @@
-# Rust All-in-One Pterodactyl Egg 4.2.0 with Ferrite Support
+# Rust All-in-One Pterodactyl Egg 4.2.1 with Ferrite Support
 
 **English** | [Italiano](README.it.md)
 
@@ -72,7 +72,7 @@ The same server can move between the two engines: select the matching **Version*
 
 ## Base project and credits
 
-Version 4.2.0 of this egg extends the **Rust All-in-One** egg by SturdyStubs (version 4.0.1). The classic Rust path, its variables and its three Docker images are kept from the original project. The Ferrite path, the Ferrite Docker image and the related installation logic were added on top of it.
+Version 4.2.1 of this egg extends the **Rust All-in-One** egg by SturdyStubs (version 4.0.1). The classic Rust path, its variables and its three Docker images are kept from the original project. The Ferrite path, the Ferrite Docker image and the related installation logic were added on top of it.
 
 - [Rust All-in-One Pterodactyl Egg (Oxide/Carbon) on Codefling](https://codefling.com/tools/rust-all-in-one-pterodactyl-egg-oxidecarbon)
 - [SturdyStubs/AIO.Egg on GitHub](https://github.com/SturdyStubs/AIO.Egg)
@@ -101,7 +101,7 @@ Everything for Ferrite lives in `/home/container/ferrite-server`:
 | Path | Content |
 |---|---|
 | `RustDedicated`, `bin/` | Ferrite server files from Steam |
-| `preload/` | Carbon's preloader, `Carbon.Ferrite.dll`, which `RustDedicated` loads at start (only with Carbon) |
+| `preload/` | The file that starts the framework, which `RustDedicated` loads at start: `Oxide.Rust.Bootstrap.dll` with Oxide, `Carbon.Ferrite.dll` with Carbon |
 | `control.sh` | Control script written by the installation |
 | `.aio-ferrite/` | Egg state: installed revision, cached framework package and cached extensions |
 | `oxide/` or `carbon/` | Framework folder with plugins, configs, data and extensions |
@@ -157,7 +157,7 @@ The **Modding Framework** variable selects the framework on both engines. On Fer
 | `carbon` | Carbon Ferrite build from Carbon's GitHub releases (`edge_ferrite_build`, `Carbon.Linux.Debug.Ferrite.tar.gz`) |
 | `carbon-minimal` | Carbon Minimal Ferrite build from the same release (`Carbon.Linux.Minimal.Ferrite.tar.gz`) |
 
-The egg checks each package before applying it. An Oxide package must contain the Ferrite bootstrap (`bin/Oxide.Rust.Bootstrap.dll`), and a Carbon package must contain the Ferrite preloader (`preload/Carbon.Ferrite.dll`) and `carbon/managed/Carbon.Preloader.dll`.
+The egg checks each package before applying it. An Oxide package must contain the Ferrite bootstrap (`preload/Oxide.Rust.Bootstrap.dll`, or `bin/Oxide.Rust.Bootstrap.dll` in packages published before 24 December 2026), and a Carbon package must contain the Ferrite preloader (`preload/Carbon.Ferrite.dll`) and `carbon/managed/Carbon.Preloader.dll`.
 
 **Modding Root Directory** controls where the framework keeps its files:
 
@@ -170,8 +170,8 @@ Both frameworks run the same plugins written for Oxide (`RustPlugin`), load exte
 
 | | Oxide | Carbon |
 |---|---|---|
-| Loaded from | `bin/Oxide.Rust.Bootstrap.dll` | `preload/Carbon.Ferrite.dll` |
-| Game files | Oxide replaces `bin/Assembly-CSharp.dll` and adds `bin/Oxide.Rust.Bootstrap.dll`. After a validation of the game files, the egg installs Oxide again before the start | Carbon leaves `bin/` unchanged. Ferrite keeps the assemblies patched for Carbon in `local/preload/patched` and prepares them again when the game files change |
+| Loaded from | `preload/Oxide.Rust.Bootstrap.dll` | `preload/Carbon.Ferrite.dll` |
+| Game files | Oxide replaces `bin/Assembly-CSharp.dll` and other assemblies in `bin/`. After a validation of the game files, the egg installs Oxide again before the start | Carbon leaves `bin/` unchanged. Ferrite keeps the assemblies patched for Carbon in `local/preload/patched` and prepares them again when the game files change |
 | Updates | By the egg, on every start | By the egg, on every start. Carbon also updates itself when it starts, unless `Enabled` under `SelfUpdating` is `false` in its `config.json` |
 | Plugins | `oxide/plugins` | `carbon/plugins` |
 | Configs, data, lang | `oxide/config`, `oxide/data`, `oxide/lang` | `carbon/configs`, `carbon/data`, `carbon/lang` |
@@ -179,7 +179,7 @@ Both frameworks run the same plugins written for Oxide (`RustPlugin`), load exte
 | Framework assemblies | `oxide/.oxide` | `carbon/managed` |
 | Plugin types | `RustPlugin` | `RustPlugin` and `CarbonPlugin` |
 
-Servers that ran an older Carbon build, which started from a Harmony mod or from its own launcher, are migrated automatically: the egg removes the old start files when it installs the new build, and Carbon removes its old `carbon/ferrite` folder on the first start. When you switch to Oxide or Vanilla, the egg removes `preload/Carbon.Ferrite.dll`, so Carbon no longer loads. The `carbon/` folder stays, with your plugins, configs and data.
+Servers that ran an older Carbon build, which started from a Harmony mod or from its own launcher, are migrated automatically: the egg removes the old start files when it installs the new build, and Carbon removes its old `carbon/ferrite` folder on the first start. When you switch framework, the egg removes the previous one's file from `preload/`, so only the selected framework loads. The `oxide/` and `carbon/` folders stay, with your plugins, configs and data.
 
 ## Extensions
 
@@ -249,8 +249,8 @@ On classic servers, keep using the plugins for Chaos NPC and Carbon Aliases.
 
 | Source | Ferrite image reference | Recommended for |
 |---|---|---|
-| [Latest release](https://github.com/scalbox/rust-all-in-one-ferrite-pterodactyl-egg/releases/latest) → `egg-rust-all-in-one-4-2-0-plus-ferrite.json` | `:sha-<commit>`, fixed to the image built for that release | Production servers |
-| [`egg-rust-all-in-one-4-2-0-plus-ferrite.json`](egg-rust-all-in-one-4-2-0-plus-ferrite.json) in this repository | `:debian13`, which always points to the most recent build | Testing |
+| [Latest release](https://github.com/scalbox/rust-all-in-one-ferrite-pterodactyl-egg/releases/latest) → `egg-rust-all-in-one-4-2-1-plus-ferrite.json` | `:sha-<commit>`, fixed to the image built for that release | Production servers |
+| [`egg-rust-all-in-one-4-2-1-plus-ferrite.json`](egg-rust-all-in-one-4-2-1-plus-ferrite.json) in this repository | `:debian13`, which always points to the most recent build | Testing |
 
 A release egg always runs the same image, so you can return to an earlier version by importing that release's egg. Do not import `egg-rust-all-in-one-ferrite.template.json`: it is the source used to generate the published eggs and references an image that exists only during the build.
 
@@ -263,7 +263,7 @@ The installation container, startup command and variables come from the JSON fil
 
 ### 3. Create a Ferrite server
 
-1. Under **Admin → Servers → Create New**, select the nest and the **Rust All-in-One Pterodactyl Egg 4.2.0 with Ferrite Support** egg.
+1. Under **Admin → Servers → Create New**, select the nest and the **Rust All-in-One Pterodactyl Egg 4.2.1 with Ferrite Support** egg.
 2. Assign the **primary allocation** for the game port, plus an allocation for each of **Query Port**, **RCON Port** and **App Port** that must be reachable from outside, and enter those numbers in the matching variables.\
    Server users see these three variables as read-only: only an administrator can change them, here or later under **Admin → Servers → (server) → Startup**.
 3. Under **Docker Image**, select **Ferrite - Debian 13 GHCR**.
@@ -455,7 +455,7 @@ Things that differ from the classic server:
 
 For quick plugin testing you can run a Ferrite server with Oxide or Carbon on your own machine, without Pterodactyl. The steps below do by hand what the egg does on the panel. You need about 10 GB of free disk space. The server includes its own .NET runtime in `bin/win-x64` or `bin/linux-x64`.
 
-Install one framework per server folder. Oxide changes `bin/Assembly-CSharp.dll`, while Carbon reads the original game files, so a server folder that had Oxide needs a SteamCMD validation before you install Carbon in it. In a folder that had Carbon, delete `preload/Carbon.Ferrite.dll` before you install Oxide, otherwise Carbon loads too.
+Install one framework per server folder. Oxide changes `bin/Assembly-CSharp.dll`, while Carbon reads the original game files, so before you install Carbon in a server folder that had Oxide, delete `preload/Oxide.Rust.Bootstrap.dll` and validate the files with SteamCMD. In a folder that had Carbon, delete `preload/Carbon.Ferrite.dll` before you install Oxide. Otherwise both frameworks load. If the folder has a `bin/Oxide.Rust.Bootstrap.dll` from an earlier Oxide package, delete it too.
 
 #### Windows
 
@@ -538,7 +538,7 @@ These commands follow the same steps as the egg's control script. Install the pa
 - Save a plugin into `server/oxide/plugins` or `server/carbon/plugins`. The framework compiles and loads it automatically, and reloads it each time you save the file. Compiler errors and plugin output appear in the server output and in `logs/local.log`.
 - `+server.ip 127.0.0.1` and `+rcon.ip 127.0.0.1` keep the server reachable only from your own machine.
 - To stop the server, send `quit` over WebRCON (`ws://127.0.0.1:28016/<password>`) with any Rust RCON client. Rust saves the world and exits.
-- To update Rust, run the SteamCMD command again. With Oxide, extract the Oxide package again afterwards, because a Rust update replaces `bin/Assembly-CSharp.dll` with the version without Oxide. Carbon leaves `bin/` unchanged and the new game files are prepared on the next start. To update the framework itself, download and extract its package again. Carbon also updates itself when it starts.
+- To update Rust, run the SteamCMD command again. With Oxide, extract the Oxide package again afterwards, because a Rust update replaces `bin/Assembly-CSharp.dll` with the version without Oxide. If `bin/Oxide.Rust.Bootstrap.dll` is still there from an earlier package, delete it: that file is now in `preload/`. Carbon leaves `bin/` unchanged and the new game files are prepared on the next start. To update the framework itself, download and extract its package again. Carbon also updates itself when it starts.
 - Point your IDE at the assemblies of this local server, as described in [Server assemblies](#server-assemblies), so that your project matches the server you test on.
 
 ## Troubleshooting
@@ -550,7 +550,7 @@ These commands follow the same steps as the egg's control script. Install the pa
 | `Ferrite: Modding Root Directory must be inside ferrite-server.` | The custom modding root points outside `ferrite-server`. Use a relative path or `oxide` / `carbon`. |
 | `Ferrite: Reinstall to retrieve the Ferrite files.` | Ferrite files are missing. Click **Reinstall Server**. |
 | `Ferrite: The download did not leave a complete Ferrite installation.` | SteamCMD or DepotDownloader did not finish the download. Check the free disk space and start the server again. |
-| `Ferrite: The Oxide archive is missing the Ferrite bootstrap.` or `The Carbon archive is missing the Ferrite preloader.` | The framework package published upstream is incomplete. The start stops before the installed framework is changed. Try again later, or set **Framework Update** to `0` to keep the current version. |
+| `Ferrite: The Oxide archive is missing the Ferrite bootstrap.` or `The Carbon archive is missing the Ferrite preloader.` | The framework package published upstream is incomplete, or its layout changed. With Oxide packages published from 24 December 2026, egg releases up to v1.0.3 always stop here: update the egg to v1.0.4 or later, then click **Reinstall Server**. The start stops before the installed framework is changed. If the egg is up to date, try again later, or set **Framework Update** to `0` to keep the current version. |
 | `Ferrite: Invalid quoting in Additional Arguments.` | A quote in **Additional Arguments** is not closed. Fix the quoting as you would in a shell. |
 | `Ferrite: could not attach the console to the log file ...` | The log file could not be followed, so server output does not reach the console. Check **Log File Location**. |
 | `Ferrite: could not download <extension>.` | The extension source was unreachable. The previous copy stays in use, and the next start tries again. |
@@ -575,7 +575,7 @@ Problems with a plugin or an extension itself belong to its author. Problems wit
 
 | File | Purpose |
 |---|---|
-| `egg-rust-all-in-one-4-2-0-plus-ferrite.json` | Ready-to-import egg using the `:debian13` image |
+| `egg-rust-all-in-one-4-2-1-plus-ferrite.json` | Ready-to-import egg using the `:debian13` image |
 | `egg-rust-all-in-one-ferrite.template.json` | Source of the published eggs |
 | `Dockerfile` | Ferrite Docker image |
 | `README.md`, `README.it.md` | This documentation in English and Italian |

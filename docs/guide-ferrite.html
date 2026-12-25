@@ -325,7 +325,7 @@
 
   <h3>What Ferrite is</h3>
   <p>Ferrite is Rust's new engine: it does not use Unity and runs on .NET. It is published as the <code>new-engine</code> Steam branch of app 258550.</p>
-  <p>In the root, the <code>RustDedicated</code> file is a <b>launcher of about 1 KiB</b>, not the game binary. It selects the <code>bin/linux-x64/</code> folder, adds it to <code>LD_LIBRARY_PATH</code> and starts <code>bin/linux-x64/RustDedicated</code> with the same parameters. The actual server, with the .NET runtime, is in <code>bin/linux-x64/</code>. Oxide loads from <code>bin/</code>, Carbon from <code>preload/</code>: both start with this same file.</p>
+  <p>In the root, the <code>RustDedicated</code> file is a <b>launcher of about 1 KiB</b>, not the game binary. It selects the <code>bin/linux-x64/</code> folder, adds it to <code>LD_LIBRARY_PATH</code> and starts <code>bin/linux-x64/RustDedicated</code> with the same parameters. The actual server, with the .NET runtime, is in <code>bin/linux-x64/</code>. Oxide and Carbon both load from <code>preload/</code> and start with this same file.</p>
 
   <h3>What the games:rust image does on every start</h3>
   <div class="flow">
@@ -339,7 +339,7 @@
   <h3>Limits to know</h3>
   <div class="callout warn">
     <span class="title">After each update: reinstall Oxide, Carbon keeps working</span>
-    Each Ferrite update replaces <code>bin/Assembly-CSharp.dll</code>, so Oxide stops loading until you extract its updated zip again (chapter 4). Carbon leaves <code>bin/</code> unchanged, and the new game files are prepared on the next start. Plugins, configs and data stay in place with both.
+    Each Ferrite update replaces <code>bin/Assembly-CSharp.dll</code>, so Oxide and its plugins stop working until you extract its updated zip again (chapter 4). Carbon leaves <code>bin/</code> unchanged, and the new game files are prepared on the next start. Plugins, configs and data stay in place with both.
   </div>
   <ul>
     <li><b>Branch to verify.</b> Keeping the branch through <code>BetaKey</code> is steamcmd's known behaviour, but it has not been tested on this image. Check it on the first start.</li>
@@ -460,7 +460,7 @@
       <ol class="steps">
         <li>Download <a href="https://downloads.oxidemod.com/artifacts/Oxide.Rust/ferrite/Oxide.Rust-linux.zip">Oxide.Rust-linux.zip (Ferrite build)</a>.</li>
         <li>Upload it to the root, extract it there overwriting files, then delete the zip.</li>
-        <li>Check that <code>bin/Oxide.Rust.Bootstrap.dll</code> exists.</li>
+        <li>Check that <code>preload/Oxide.Rust.Bootstrap.dll</code> exists.</li>
         <li>The Startup Command stays as it is.</li>
       </ol>
     </div>
@@ -504,14 +504,14 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/edge_ferrite
   <p class="lead">After each Ferrite update, Oxide needs its updated Ferrite zip extracted again, while Carbon keeps working on its own. Plugins, configs and data stay on disk with both.</p>
 
   <h3>What happens on every start</h3>
-  <p>The image updates Ferrite with steamcmd. If a new build is out, Steam replaces the game files, including <code>bin/Assembly-CSharp.dll</code>. With Oxide, Oxide no longer loads and the server starts vanilla. With Carbon, the files in <code>bin/</code> were never changed: Ferrite prepares the copies for Carbon again in <code>local/preload/patched</code> and Carbon starts as usual.</p>
+  <p>The image updates Ferrite with steamcmd. If a new build is out, Steam replaces the game files, including <code>bin/Assembly-CSharp.dll</code>. With Oxide, those files no longer have its hooks, so Oxide and the plugins do not work until you extract its package again. With Carbon, the files in <code>bin/</code> were never changed: Ferrite prepares the copies for Carbon again in <code>local/preload/patched</code> and Carbon starts as usual.</p>
 
   <div class="cols">
     <div class="card green">
       <h4>Steam never touches</h4>
       <ul>
         <li><code>oxide/</code> or <code>carbon/</code>: plugins, configs, data, lang, logs, extensions</li>
-        <li><code>preload/</code>, with Carbon's <code>Carbon.Ferrite.dll</code></li>
+        <li><code>preload/</code>, with <code>Oxide.Rust.Bootstrap.dll</code> (Oxide) or <code>Carbon.Ferrite.dll</code> (Carbon)</li>
         <li><code>server/rust/</code>: map, saves, <code>cfg/</code></li>
         <li>every file you created</li>
       </ul>
@@ -529,7 +529,7 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/edge_ferrite
   <h3>How to notice an update</h3>
   <ul>
     <li>On start, the console shows steamcmd downloading.</li>
-    <li>With Oxide, <code>oxide.version</code> does not answer and plugin commands do not work.</li>
+    <li>With Oxide, plugins and their commands do not work, and <code>oxide.version</code> may not answer.</li>
   </ul>
 
   <h3>After an update, with Oxide</h3>
@@ -537,6 +537,7 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/edge_ferrite
     <li>Stop the server.</li>
     <li>Download <a href="https://downloads.oxidemod.com/artifacts/Oxide.Rust/ferrite/Oxide.Rust-linux.zip">Oxide.Rust-linux.zip (Ferrite build)</a> again. Do not reuse an old zip: each Ferrite build needs the matching Oxide build.</li>
     <li>Upload it to the root, extract it overwriting files, delete the zip.</li>
+    <li>If <code>bin/Oxide.Rust.Bootstrap.dll</code> is still there, delete it: earlier Oxide packages had it in <code>bin/</code>, now it is in <code>preload/</code>.</li>
     <li>Start and check with <code>oxide.version</code> and <code>oxide.plugins</code>.</li>
   </ol>
 
@@ -579,7 +580,7 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/edge_ferrite
       <ul>
         <li><code>RustDedicated</code>, <code>runds.sh</code></li>
         <li><code>bin/</code>, <code>steamapps/</code></li>
-        <li><code>oxide/</code>, or <code>carbon/</code> and <code>preload/</code></li>
+        <li><code>oxide/</code> or <code>carbon/</code>, and <code>preload/</code></li>
         <li><code>HarmonyMods/</code> if needed</li>
       </ul>
     </div>
@@ -641,7 +642,7 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/edge_ferrite
     <li>Put the DLLs of <code>HarmonyMods_classic/</code> back into <code>HarmonyMods/</code>.</li>
     <li>Put the <code>.sav</code> and <code>.map</code> files of <code>classic_saves/</code> back into <code>server/rust/</code>, or wipe. Saves created on Ferrite probably do not work on classic Rust.</li>
     <li>If you replaced plugins with Ferrite-only versions, put the classic versions back.</li>
-    <li>Optional: delete <code>bin/</code>, where the Ferrite files of Oxide remain, <code>local/</code>, and with Carbon <code>preload/</code>. They are harmless but useless.</li>
+    <li>Optional: delete <code>bin/</code>, where the Ferrite files of Oxide remain, <code>local/</code> and <code>preload/</code>. They are harmless but useless.</li>
     <li>Start. steamcmd downloads classic Rust again, then the image installs the classic framework.</li>
   </ol>
 <pre><span class="file">steamapps/appmanifest_258550.acf · rollback</span><span class="s">"UserConfig"</span>
@@ -689,7 +690,7 @@ Carbon: https://github.com/CarbonCommunity/Carbon/releases/download/edge_ferrite
   <h3>Sources</h3>
   <ul class="sources">
     <li><a href="https://raw.githubusercontent.com/pterodactyl/yolks/master/games/rust/entrypoint.sh">entrypoint.sh of the games:rust image (pterodactyl/yolks)</a><span class="url">raw.githubusercontent.com/pterodactyl/yolks/master/games/rust/entrypoint.sh</span></li>
-    <li><a href="https://github.com/scalbox/rust-all-in-one-ferrite-pterodactyl-egg">Rust All-in-One Pterodactyl Egg 4.2.0 with Ferrite Support</a><span class="url">github.com/scalbox/rust-all-in-one-ferrite-pterodactyl-egg</span></li>
+    <li><a href="https://github.com/scalbox/rust-all-in-one-ferrite-pterodactyl-egg">Rust All-in-One Pterodactyl Egg 4.2.1 with Ferrite Support</a><span class="url">github.com/scalbox/rust-all-in-one-ferrite-pterodactyl-egg</span></li>
     <li><a href="https://downloads.oxidemod.com/artifacts/Oxide.Rust/ferrite/Oxide.Rust-linux.zip">Oxide.Rust-linux.zip, Ferrite build</a><span class="url">downloads.oxidemod.com/artifacts/Oxide.Rust/ferrite/Oxide.Rust-linux.zip</span></li>
     <li><a href="https://github.com/CarbonCommunity/Carbon/releases/tag/edge_ferrite_build">Carbon for Ferrite, release edge_ferrite_build</a><span class="url">github.com/CarbonCommunity/Carbon/releases/tag/edge_ferrite_build</span></li>
     <li><a href="https://github.com/CarbonCommunity/Carbon/blob/4e940d28eb095db85e31e53f0ce8816366629c64/docs/FERRITE.md">Carbon for Ferrite: installation and start (Carbon documentation)</a><span class="url">github.com/CarbonCommunity/Carbon/blob/4e940d28eb095db85e31e53f0ce8816366629c64/docs/FERRITE.md</span></li>
